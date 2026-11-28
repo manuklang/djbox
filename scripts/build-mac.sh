@@ -18,14 +18,16 @@ CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --mac dir "--$ARCH" --pub
 
 echo "== Signiere alle Komponenten ad-hoc =="
 xattr -cr "$APP"
-# innen nach außen: Frameworks/Helper zuerst, dann die App
-find "$APP/Contents/Frameworks" -depth \( -name "*.dylib" -o -name "*.node" -o -name "*.framework" -o -name "*.app" -o -perm -111 -type f \) -print0 |
-  while IFS= read -r -d '' f; do
-    if [ -d "$f" ] || file "$f" | grep -q "Mach-O"; then
-      codesign --force --sign "${APPLE_IDENTITY:--}" --timestamp=none "$f" >/dev/null
-    fi
-  done
-codesign --force --sign "${APPLE_IDENTITY:--}" --timestamp=none "$APP"
+SIGN=(codesign --force --sign "${APPLE_IDENTITY:--}" --timestamp=none)
+# 1) alle einzelnen Mach-O-Dateien (dylibs, Helfer wie chrome_crashpad_handler)
+while IFS= read -r -d '' f; do
+  if file "$f" | grep -q "Mach-O"; then "${SIGN[@]}" "$f" 2>/dev/null || true; fi
+done < <(find "$APP/Contents" -type f -print0)
+# 2) Bundles von innen nach außen (Frameworks, Helper-Apps), dann die App selbst
+while IFS= read -r -d '' b; do
+  "${SIGN[@]}" "$b"
+done < <(find "$APP/Contents/Frameworks" -depth \( -name "*.framework" -o -name "*.app" \) -print0)
+"${SIGN[@]}" --deep "$APP"
 
 echo "== Prüfe Signaturen =="
 codesign --verify --deep --strict --verbose=1 "$APP"
