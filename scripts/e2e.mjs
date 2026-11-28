@@ -218,7 +218,13 @@ const grv = await page.evaluate(async () => {
   msg(0x90, 0x0b, 0x7f); msg(0x90, 0x0b, 0);
   await new Promise((res) => setTimeout(res, 300));
   r.playing = app.decks[0].playing;
-  c.lastLed = 0; c.updateLeds();
+  // neutral mixer so the VU meter sees the full signal, then sample a few frames
+  for (const k of ['low', 'mid', 'high']) app.decks[0].channel.set(k, 0.5);
+  app.decks[0].channel.set('filter', 0);
+  for (let i = 0; i < 12 && !sent.some((m) => m[0] === 0xb0 && m[1] === 0x02 && m[2] > 0); i++) {
+    await new Promise((res) => setTimeout(res, 100));
+    c.lastLed = 0; c.updateLeds();
+  }
   r.playLed = sent.some((m) => m[0] === 0x90 && m[1] === 0x0b && m[2] === 0x7f);
   r.vuLed = sent.some((m) => m[0] === 0xb0 && m[1] === 0x02 && m[2] > 0);
   msg(0x91, 0x0b, 0x7f); // deck 2 play toggles deck B
