@@ -8,9 +8,13 @@ import { execSync } from 'node:child_process';
 
 let pw;
 try { pw = await import('playwright'); } catch {
-  const g = execSync('npm root -g').toString().trim();
-  pw = createRequire(path.join(g, 'noop.js'))('playwright');
+  try { pw = await import('playwright-core'); } catch {
+    const g = execSync('npm root -g').toString().trim();
+    pw = createRequire(path.join(g, 'noop.js'))('playwright');
+  }
 }
+// DJBOX_APP=/path/to/DJBOX.app/Contents/MacOS/DJBOX tests the packaged app instead of the sources
+const packaged = process.env.DJBOX_APP;
 const electron = pw._electron;
 
 const root = path.resolve('.');
@@ -27,9 +31,10 @@ if (!fs.existsSync(mp3)) {
 }
 const hasMp3 = fs.existsSync(mp3);
 
+console.log(packaged ? `Testing packaged app: ${packaged}` : 'Testing sources');
 const app = await electron.launch({
-  executablePath: createRequire(import.meta.url)('electron'),
-  args: [root, '--no-sandbox', '--autoplay-policy=no-user-gesture-required'],
+  executablePath: packaged || createRequire(import.meta.url)('electron'),
+  args: [...(packaged ? [] : [root]), '--no-sandbox', '--autoplay-policy=no-user-gesture-required'],
   env: { ...process.env, DJBOX_USER_DATA: path.join(tmp, 'data'), DJBOX_REC_DIR: path.join(tmp, 'rec') },
 });
 const page = await app.firstWindow();

@@ -21,16 +21,27 @@
   },
   "devDependencies": {
     "electron": "^37.2.0",
-    "electron-builder": "^26.0.12"
+    "electron-builder": "^26.0.12",
+    "playwright-core": "^1.65.1"
   },
   "build": {
     "appId": "app.djbox.desktop",
     "productName": "DJBOX",
-    "files": ["main/**", "renderer/**", "package.json"],
-    "directories": { "buildResources": "build", "output": "dist" },
+    "files": [
+      "main/**",
+      "renderer/**",
+      "package.json"
+    ],
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
     "mac": {
       "category": "public.app-category.music",
-      "target": ["dmg", "zip"],
+      "target": [
+        "dmg",
+        "zip"
+      ],
       "icon": "build/icon.png",
       "hardenedRuntime": true,
       "gatekeeperAssess": false,
@@ -40,6 +51,8 @@
         "NSMicrophoneUsageDescription": "DJBOX benötigt Zugriff auf Audiogeräte, um Ausgabegeräte (z. B. Kopfhörer-Interface) anzuzeigen."
       }
     },
-    "dmg": { "title": "DJBOX" }
+    "dmg": {
+      "title": "DJBOX"
+    }
   }
 }
