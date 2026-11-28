@@ -392,3 +392,19 @@ body.midi-learn .learn-target { outline: 2px solid #c45bff !important; animation
 .lib-side { overflow-y: auto; }
 .side-section.playlists { flex: 1 0 auto; min-height: 56px; overflow: visible; }
 .side-section.imports .side-item { height: 24px; }
+
+/* ---------- in-app dialog ---------- */
+#dialog { z-index: 70; }
+.sheet.dialog { width: min(420px, 92vw); padding: 20px 22px 18px; }
+.sheet.dialog h2 { margin: 0 0 10px; font-size: 15px; }
+.dlg-text { margin: 0 0 12px; color: var(--text-2); }
+.dlg-input { width: 100%; height: 34px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--line-2); background: #0b0d12; color: var(--text); font: inherit; font-size: 13px; outline: none; }
+.dlg-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #2ec5ff22; }
+.dlg-error { min-height: 16px; margin-top: 6px; color: #ff7a8a; font-size: 11px; }
+.dlg-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+.dlg-actions .btn { height: 30px; padding: 0 14px; font-size: 12px; }
+.dlg-ok { background: var(--accent); border-color: var(--accent); color: #000; }
+.dlg-ok:hover { color: #000; filter: brightness(1.1); }
+.dlg-ok.danger { background: var(--red); border-color: var(--red); color: #fff; }
+.icon-btn.add-pl { width: 20px; height: 20px; border-radius: 5px; border: 1px solid var(--line-2); color: var(--text-2); font-size: 13px; line-height: 1; display: grid; place-items: center; padding: 0; }
+.icon-btn.add-pl:hover { color: #000; background: var(--accent); border-color: var(--accent); }

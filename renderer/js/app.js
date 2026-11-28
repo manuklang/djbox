@@ -533,6 +533,7 @@ class App {
 
     window.addEventListener('keydown', (e) => {
       if (inField(e)) return;
+      if (!document.querySelector('#dialog')?.classList.contains('hidden') && document.querySelector('#dialog')) return;
       if ((e.metaKey || e.ctrlKey) && e.code === 'KeyF') { e.preventDefault(); this.libUI.focusSearch(); return; }
       if (e.metaKey || e.ctrlKey || e.repeat) {
         if (e.repeat && (e.code === 'ArrowUp' || e.code === 'ArrowDown')) { /* allow repeat */ } else return;

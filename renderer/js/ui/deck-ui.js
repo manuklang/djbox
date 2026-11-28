@@ -1,4 +1,5 @@
 import { Knob, Fader, bindButton } from './controls.js';
+import { askText } from './dialog.js';
 import { OverviewWaveform } from './waveform.js';
 import { LOOP_SIZES, TEMPO_RANGES } from '../engine/deck.js';
 import { FX_TYPES, FX_BEATS } from '../engine/fx.js';
@@ -252,11 +253,14 @@ export class DeckUI {
     bindButton($('.bend-up'), this.id('bendUp'), () => d.setBend(0.04), () => d.setBend(0));
 
     // BPM manual edit
-    this.$('.deck-bpm').addEventListener('dblclick', () => {
+    this.$('.deck-bpm').addEventListener('dblclick', async () => {
       if (!d.loaded) return;
-      const v = prompt(`BPM für „${d.track.title}“ setzen (Original-Tempo):`, d.bpm().toFixed(2));
-      const n = parseFloat((v || '').replace(',', '.'));
-      if (n > 40 && n < 300) this.onGridEdit?.(d, { bpm: n });
+      const v = await askText(`BPM für „${d.track.title}“`, {
+        text: 'Original-Tempo des Tracks (ohne Pitch). Das Beatgrid wird angepasst.',
+        value: d.bpm().toFixed(2), okLabel: 'Übernehmen',
+        validate: (s) => { const n = parseFloat(s.replace(',', '.')); return n > 40 && n < 300 ? '' : 'Bitte einen Wert zwischen 40 und 300 eingeben.'; },
+      });
+      if (v) this.onGridEdit?.(d, { bpm: parseFloat(v.replace(',', '.')) });
     });
 
     // FX

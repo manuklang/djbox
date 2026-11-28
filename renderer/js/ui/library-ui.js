@@ -1,4 +1,5 @@
 import { fmtTime } from './deck-ui.js';
+import { askText, askConfirm } from './dialog.js';
 
 const ROW_H = 28;
 
@@ -115,10 +116,7 @@ export class LibraryUI {
     root.querySelectorAll('[data-import]').forEach((b) => b.addEventListener('click', () => onImportLibrary?.(b.dataset.import)));
     q('.imp-files').onclick = q('.imp-files2').onclick = () => onImportFiles(this.currentPlaylistId());
     q('.imp-folder').onclick = q('.imp-folder2').onclick = () => onImportFolder(this.currentPlaylistId());
-    q('.add-pl').onclick = () => {
-      const name = prompt('Name der neuen Playlist:', `Playlist ${this.lib.playlists.length + 1}`);
-      if (name) { const p = this.lib.createPlaylist(name.trim()); this.setView(p.id); }
-    };
+    q('.add-pl').onclick = () => this.newPlaylist();
     root.querySelectorAll('.side-item[data-view]').forEach((b) => b.addEventListener('click', () => this.setView(b.dataset.view)));
     this.el.search.addEventListener('input', () => { this.search = this.el.search.value; this.refresh(); });
     this.el.search.addEventListener('keydown', (e) => {
@@ -156,6 +154,36 @@ export class LibraryUI {
     this.refresh();
   }
 
+  uniqueName(base) {
+    const names = new Set(this.lib.playlists.map((p) => p.name.toLowerCase()));
+    if (!names.has(base.toLowerCase())) return base;
+    for (let i = 2; ; i++) if (!names.has(`${base} ${i}`.toLowerCase())) return `${base} ${i}`;
+  }
+
+  async newPlaylist(trackIds = []) {
+    const name = await askText(trackIds.length ? `Neue Playlist mit ${trackIds.length} Track${trackIds.length === 1 ? '' : 's'}` : 'Neue Playlist', {
+      value: this.uniqueName('Neue Playlist'), okLabel: 'Erstellen', placeholder: 'Name der Playlist',
+    });
+    if (!name) return null;
+    const p = this.lib.createPlaylist(name);
+    if (trackIds.length) this.lib.addToPlaylist(p.id, trackIds);
+    this.setView(p.id);
+    this.el.playlists.querySelector(`[data-view="${p.id}"]`)?.scrollIntoView({ block: 'nearest' });
+    return p;
+  }
+
+  async renamePlaylist(p) {
+    const name = await askText('Playlist umbenennen', { value: p.name, okLabel: 'Umbenennen' });
+    if (name && name !== p.name) this.lib.renamePlaylist(p.id, name);
+  }
+
+  async deletePlaylist(p) {
+    const ok = await askConfirm('Playlist löschen?', `„${p.name}“ wird gelöscht. Die Tracks bleiben in der Sammlung.`, { okLabel: 'Löschen', danger: true });
+    if (!ok) return;
+    this.lib.deletePlaylist(p.id);
+    if (this.view === p.id) this.setView('collection');
+  }
+
   currentPlaylistId() { return this.view.startsWith('pl') ? this.view : null; }
 
   setView(v) {
@@ -176,6 +204,7 @@ export class LibraryUI {
       b.innerHTML = `<span class="ico">≡</span><span class="pl-name"></span><span class="count">${p.trackIds.length}</span>`;
       b.querySelector('.pl-name').textContent = p.name;
       b.addEventListener('click', () => this.setView(p.id));
+      b.addEventListener('dblclick', () => this.renamePlaylist(p));
       b.addEventListener('dragover', (e) => { if ([...e.dataTransfer.types].includes('application/x-djbox-tracks')) { e.preventDefault(); b.classList.add('drop'); } });
       b.addEventListener('dragleave', () => b.classList.remove('drop'));
       b.addEventListener('drop', (e) => {
@@ -186,8 +215,8 @@ export class LibraryUI {
       b.addEventListener('contextmenu', (e) => {
         e.preventDefault();
         this.showMenu(e, [
-          { label: 'Umbenennen …', run: () => { const n = prompt('Neuer Name:', p.name); if (n) this.lib.renamePlaylist(p.id, n.trim()); } },
-          { label: 'Playlist löschen', danger: true, run: () => { if (confirm(`Playlist „${p.name}“ löschen? (Tracks bleiben in der Sammlung)`)) { this.lib.deletePlaylist(p.id); if (this.view === p.id) this.setView('collection'); } } },
+          { label: 'Umbenennen …', run: () => this.renamePlaylist(p) },
+          { label: 'Playlist löschen', danger: true, run: () => this.deletePlaylist(p) },
         ]);
       });
       box.appendChild(b);
@@ -320,13 +349,17 @@ export class LibraryUI {
         { label: 'In Deck B laden', run: () => this.onLoad(t, 1) },
         { sep: true },
         ...this.lib.playlists.filter((p) => p.id !== this.view).map((p) => ({ label: `Zu „${p.name}“ hinzufügen`, run: () => this.lib.addToPlaylist(p.id, ids) })),
-        { label: 'Neue Playlist aus Auswahl …', run: () => { const n = prompt('Name der Playlist:', 'Neue Playlist'); if (n) { const p = this.lib.createPlaylist(n.trim()); this.lib.addToPlaylist(p.id, ids); } } },
+        { label: 'Neue Playlist aus Auswahl …', run: () => this.newPlaylist(ids) },
         { label: 'Erneut analysieren', run: () => ids.forEach((id) => { const tr = this.lib.byId.get(id); this.lib.enqueueFresh(tr); }) },
       ];
       if (t.path && this.onReveal) items.push({ label: 'Im Finder zeigen', run: () => this.onReveal(t.path) });
       items.push({ sep: true });
       if (this.currentPlaylistId()) items.push({ label: 'Aus Playlist entfernen', run: () => this.lib.removeFromPlaylist(this.view, ids) });
-      items.push({ label: `Aus Sammlung entfernen (${ids.length})`, danger: true, run: () => { if (confirm(`${ids.length} Track(s) aus der Sammlung entfernen? Die Dateien bleiben erhalten.`)) { this.lib.removeTracks(ids); this.selected.clear(); } } });
+      items.push({ label: `Aus Sammlung entfernen (${ids.length})`, danger: true, run: async () => {
+        if (await askConfirm('Aus Sammlung entfernen?', `${ids.length} Track${ids.length === 1 ? '' : 's'} werden aus DJBOX entfernt. Die Dateien auf der Festplatte bleiben erhalten.`, { okLabel: 'Entfernen', danger: true })) {
+          this.lib.removeTracks(ids); this.selected.clear();
+        }
+      } });
       this.showMenu(e, items);
     });
   }

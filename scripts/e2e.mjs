@@ -71,6 +71,44 @@ check(rain && rain.bpm === 174 && rain.key === '9A', 'AIFF decoded + analysed (1
 await page.dblclick('.row .td.artist >> nth=0');
 await page.waitForFunction(() => window.__djbox.decks[0].loaded, null, { timeout: 15000 }).then(() => check(true, 'double-click loads track into deck A'), () => check(false, 'double-click loads track into deck A'));
 
+// ---------- playlists via the UI (in-app dialog; Electron has no window.prompt) ----------
+await page.click('.add-pl');
+await page.waitForSelector('#dialog:not(.hidden) .dlg-input');
+const defName = await page.inputValue('#dialog .dlg-input');
+await page.fill('#dialog .dlg-input', 'Warmup Set');
+await page.keyboard.press('Enter');
+await page.waitForFunction(() => window.__djbox.library.playlists.some((p) => p.name === 'Warmup Set'));
+const plState = await page.evaluate(() => { const L = window.__djbox.library; const p = L.playlists.find((x) => x.name === 'Warmup Set'); return { view: window.__djbox.libUI.view === p.id, dialogHidden: document.querySelector('#dialog').classList.contains('hidden'), inSidebar: !!document.querySelector(`.playlists [data-view="${p.id}"]`) }; });
+check(defName === 'Neue Playlist' && plState.view && plState.dialogHidden && plState.inSidebar, 'new playlist button: dialog, created, selected in sidebar');
+// empty name is rejected, Escape cancels
+await page.click('.add-pl');
+await page.fill('#dialog .dlg-input', '   ');
+await page.keyboard.press('Enter');
+const errTxt = await page.textContent('#dialog .dlg-error');
+await page.keyboard.press('Escape');
+check(errTxt.length > 0 && (await page.evaluate(() => document.querySelector('#dialog').classList.contains('hidden'))) && (await page.evaluate(() => window.__djbox.library.playlists.length)) === 1, 'empty name rejected, Escape cancels');
+// new playlist from selection (context menu) + rename (double-click) + drag & drop add
+await page.click('.side-item[data-view="collection"]');
+await page.click('.row .td.artist >> nth=1', { button: 'right' });
+await page.click('.ctx-menu button:has-text("Neue Playlist aus Auswahl")');
+await page.fill('#dialog .dlg-input', 'Peak');
+await page.keyboard.press('Enter');
+await page.waitForFunction(() => window.__djbox.library.playlists.some((p) => p.name === 'Peak' && p.trackIds.length === 1));
+await page.dblclick('.playlists .side-item:has-text("Peak")');
+await page.fill('#dialog .dlg-input', 'Peak Time');
+await page.click('#dialog .dlg-ok');
+await page.waitForFunction(() => window.__djbox.library.playlists.some((p) => p.name === 'Peak Time'));
+await page.click('.side-item[data-view="collection"]');
+await page.dragAndDrop('.row .td.artist >> nth=0', '.playlists .side-item:has-text("Warmup Set")');
+const warm = await page.evaluate(() => window.__djbox.library.playlists.find((p) => p.name === 'Warmup Set').trackIds.length);
+check(warm === 1, `drag & drop track onto playlist (${warm})`);
+await page.click('.playlists .side-item:has-text("Warmup Set")', { button: 'right' });
+await page.click('.ctx-menu button:has-text("Playlist löschen")');
+await page.click('#dialog .dlg-ok');
+await page.waitForFunction(() => !window.__djbox.library.playlists.some((p) => p.name === 'Warmup Set'));
+check(true, 'playlist from selection, rename via double-click, delete with confirm dialog');
+await page.click('.side-item[data-view="collection"]');
+
 // load decks
 await page.evaluate(async () => {
   const app = window.__djbox;
