@@ -75,6 +75,7 @@ export class LinkPeer extends EventEmitter {
     this.sessions = new Map();    // other session id hex -> { id, timeline, xform|null, measuring }
     this.gateways = [];
     this.running = false;
+    this.gone = new Map();        // id hex -> time of bye-bye (ignore late Alive packets)
   }
 
   // ---------- clock / timeline ----------
@@ -163,14 +164,14 @@ export class LinkPeer extends EventEmitter {
     this.running = false;
     clearInterval(this.timer);
     clearInterval(this.remeasure);
-    for (const gw of this.gateways) {
-      try { this.send(gw, BYEBYE, { address: MCAST_ADDR, port: MCAST_PORT }); } catch { /* ignore */ }
-    }
+    const bye = () => { for (const gw of this.gateways) { try { this.send(gw, BYEBYE, { address: MCAST_ADDR, port: MCAST_PORT }); } catch { /* ignore */ } } };
+    bye();
+    setTimeout(bye, 25);
     setTimeout(() => {
       for (const gw of this.gateways) { try { gw.disco.close(); gw.meas.close(); } catch { /* ignore */ } }
       try { this.mcast.close(); } catch { /* ignore */ }
       this.gateways = [];
-    }, 50);
+    }, 80);
     this.peers.clear();
     this.sessions.clear();
     this.emit('change');
@@ -220,8 +221,10 @@ export class LinkPeer extends EventEmitter {
     const gw = gwHint || this.gatewayFor(rinfo.address);
     if (!gw) return;
     const id = idHex(ident);
-    if (type === BYEBYE) { this.peers.delete(id); this.emit('change'); return; }
+    if (type === BYEBYE) { this.gone.set(id, Date.now()); if (this.peers.delete(id)) this.emit('change'); return; }
     if (type !== ALIVE && type !== RESPONSE) return;
+    const goneAt = this.gone.get(id);
+    if (goneAt) { if (Date.now() - goneAt < 2000) return; this.gone.delete(id); }
     if (type === ALIVE) { try { this.send(gw, RESPONSE, { address: rinfo.address, port: rinfo.port }); } catch { /* ignore */ } }
     let e;
     try { e = parseEntries(msg, 20); } catch { return; }
