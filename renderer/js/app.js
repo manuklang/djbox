@@ -61,6 +61,7 @@ class App {
       onDropFiles: (dt, pl) => this.importSources(platform.sourcesFromDrop(dt), pl),
       getDecks: () => this.decks,
       onReveal: isElectron ? (p) => platform.revealFile(p) : null,
+      onImportLibrary: (kind) => this.importLibrary(kind),
     });
 
     for (const d of this.decks) {
@@ -310,6 +311,8 @@ class App {
     $('#btn-help').onclick = () => $('#help').classList.toggle('hidden');
     $('#help .close').onclick = () => $('#help').classList.add('hidden');
     $('#settings .close').onclick = () => $('#settings').classList.add('hidden');
+    $('#import-result .close').onclick = () => $('#import-result').classList.add('hidden');
+    $('#import-result .ok').onclick = () => $('#import-result').classList.add('hidden');
     $('#btn-midi').onclick = () => this.midi?.setLearning(!this.midi.learning);
     document.querySelectorAll('.modal').forEach((m) => m.addEventListener('pointerdown', (e) => { if (e.target === m) m.classList.add('hidden'); }));
   }
@@ -430,6 +433,38 @@ class App {
       const el = e.target.closest('[data-control]');
       if (el) { e.stopPropagation(); e.preventDefault(); this.midi.pick(el); }
     }, { capture: true });
+  }
+
+  // ---------- import from other DJ apps ----------
+  async importLibrary(kind, opts = {}) {
+    const label = { rekordbox: 'Rekordbox', serato: 'Serato', traktor: 'Traktor' }[kind];
+    let res;
+    try {
+      if (kind !== 'rekordbox' || opts.path) toast(`Lese ${label}-Bibliothek …`, { ms: 2000 });
+      res = await platform.importLibrary(kind, opts);
+    } catch (e) {
+      toast(`${label}-Import fehlgeschlagen: ${e.message}`, { error: true, ms: 7000 });
+      return null;
+    }
+    if (!res) return null;
+    const stats = await this.library.importExternal(res);
+    this.showImportResult(stats, res.file);
+    return stats;
+  }
+
+  showImportResult(st, file) {
+    const box = $('#import-result');
+    box.querySelector('h2').textContent = `${st.source}-Import abgeschlossen`;
+    box.querySelector('.ir-file').textContent = file || '';
+    box.querySelector('.ir-stats').innerHTML = [
+      ['Tracks gefunden', st.tracks], ['neu', st.added], ['aktualisiert', st.updated],
+      ['Playlists / Crates', st.playlists], ['Cue-Punkte', st.cues], ['Beatgrids', st.grids],
+    ].map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('');
+    const miss = box.querySelector('.ir-missing');
+    miss.classList.toggle('hidden', !st.missing);
+    miss.querySelector('summary').textContent = `${st.missing} Datei${st.missing === 1 ? '' : 'en'} nicht gefunden (verschoben oder externes Laufwerk nicht angeschlossen)`;
+    miss.querySelector('pre').textContent = st.missingFiles.join('\n') + (st.missing > st.missingFiles.length ? `\n… und ${st.missing - st.missingFiles.length} weitere` : '');
+    box.classList.remove('hidden');
   }
 
   // ---------- auto-mix ----------

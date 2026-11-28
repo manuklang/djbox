@@ -1,4 +1,5 @@
-import { platform } from '../platform.js';
+import { platform, hashId } from '../platform.js';
+import { HOTCUE_COLORS } from '../engine/deck.js';
 import { decode, analyzePcm, serializeAnalysis, deserializeAnalysis } from '../analysis/analyze.js';
 import { analyzeStructure } from '../automix/structure.js';
 
@@ -153,7 +154,25 @@ export class Library extends EventTarget {
     return { pcm, analysis };
   }
 
+  /** Imported beat grids / keys (Rekordbox, Traktor, Serato) win over our own detection. */
+  applyImported(t, a) {
+    if (t.importGrid && t.importGrid.bpm > 0) {
+      const p = 60 / t.importGrid.bpm;
+      let fb = t.importGrid.firstBeat || 0;
+      while (fb - 4 * p >= 0) fb -= 4 * p;
+      while (fb < 0) fb += 4 * p;
+      a.bpm = t.importGrid.bpm;
+      a.firstBeat = fb;
+      let cue = fb;
+      while (a.cue !== undefined && cue + p * 0.5 < (a.cue || 0)) cue += p;
+      a.cue = cue;
+    }
+    if (t.importKey?.camelot) { a.key = t.importKey.key; a.camelot = t.importKey.camelot; }
+    return a;
+  }
+
   async storeAnalysis(t, a) {
+    this.applyImported(t, a);
     await platform.saveAnalysis(t.id, serializeAnalysis(a));
     t.bpm = a.bpm;
     t.key = a.key;
@@ -178,6 +197,88 @@ export class Library extends EventTarget {
     t.error = undefined;
     this.updateTrack(t);
     this.enqueue(t);
+  }
+
+  /**
+   * Merge a library exported by another DJ app.
+   * @param res result of platform.importLibrary()
+   */
+  async importExternal(res) {
+    const label = { rekordbox: 'Rekordbox', traktor: 'Traktor', serato: 'Serato' }[res.source] || res.source;
+    const stats = { source: label, tracks: 0, added: 0, updated: 0, missing: 0, cues: 0, grids: 0, playlists: 0, missingFiles: [] };
+    const idByPath = new Map();
+    const reanalyze = [];
+    for (const it of res.tracks) {
+      stats.tracks++;
+      if (!it.exists) { stats.missing++; if (stats.missingFiles.length < 50) stats.missingFiles.push(it.path); continue; }
+      const id = hashId(it.path);
+      idByPath.set(it.path, id);
+      let t = this.byId.get(id);
+      if (!t) {
+        t = {
+          id, path: it.path, fileName: it.path.split(/[\\/]/).pop(),
+          title: it.title || it.path.split(/[\\/]/).pop().replace(/\.[^.]+$/, ''), artist: it.artist || '', album: it.album || '', genre: it.genre || '',
+          year: '', duration: it.duration || 0, bpm: it.bpm || 0, key: it.key || '', camelot: it.camelot || '',
+          tagBpm: it.bpm || 0, artwork: null, rating: it.rating || 0, plays: it.plays || 0,
+          addedAt: it.addedAt || Date.now(), analyzed: false, hotCues: [], cue: null,
+        };
+        this.tracks.push(t);
+        this.byId.set(id, t);
+        stats.added++;
+      } else {
+        stats.updated++;
+        for (const k of ['title', 'artist', 'album', 'genre']) if (!t[k] && it[k]) t[k] = it[k];
+        t.rating = Math.max(t.rating || 0, it.rating || 0);
+        t.plays = Math.max(t.plays || 0, it.plays || 0);
+      }
+      t.importedFrom = label;
+      // cues: hot cues into free slots, first memory cue as main cue
+      const hot = t.hotCues ? t.hotCues.slice(0, 8) : [];
+      while (hot.length < 8) hot.push(null);
+      const sorted = [...(it.cues || [])].sort((a, b) => a.t - b.t);
+      for (const c of sorted) {
+        if (c.num >= 0 && c.num < 8 && !hot[c.num]) {
+          hot[c.num] = { t: c.t, color: c.color || HOTCUE_COLORS[c.num], name: c.name || '' };
+          stats.cues++;
+        }
+      }
+      // memory cues / loops fill remaining slots
+      for (const c of sorted) {
+        if (c.num >= 0) continue;
+        if (t.cue == null && !c.loopEnd) { t.cue = c.t; stats.cues++; continue; }
+        const free = hot.indexOf(null);
+        if (free >= 0 && !hot.some((h) => h && Math.abs(h.t - c.t) < 0.01)) { hot[free] = { t: c.t, color: HOTCUE_COLORS[free], name: c.name || (c.loopEnd ? 'Loop' : 'Memory') }; stats.cues++; }
+      }
+      t.hotCues = hot;
+      if (it.grid && it.grid.bpm > 0) {
+        const changed = !t.importGrid || Math.abs(t.importGrid.bpm - it.grid.bpm) > 1e-6 || Math.abs(t.importGrid.firstBeat - it.grid.firstBeat) > 1e-4;
+        t.importGrid = { bpm: it.grid.bpm, firstBeat: it.grid.firstBeat };
+        t.bpm = it.grid.bpm;
+        stats.grids++;
+        if (changed && t.analyzed) reanalyze.push(t);
+      }
+      if (it.camelot) { t.importKey = { key: it.key, camelot: it.camelot }; t.key = it.key; t.camelot = it.camelot; }
+      if (!t.analyzed) this.enqueue(t);
+    }
+    // playlists / crates
+    for (const pl of res.playlists || []) {
+      const ids = [...new Set(pl.trackPaths.map((p) => idByPath.get(p) || hashId(p)).filter((id) => this.byId.has(id)))];
+      if (!ids.length) continue;
+      const name = `${label}: ${pl.path.join(' / ')}`;
+      let p = this.playlists.find((x) => x.name === name);
+      if (!p) { p = { id: 'pl' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, trackIds: [] }; this.playlists.push(p); }
+      p.trackIds = ids;
+      stats.playlists++;
+    }
+    // apply imported grids/keys to already analysed tracks
+    for (const t of reanalyze) {
+      const a = await this.getAnalysis(t);
+      if (a) { this.applyImported(t, a); await platform.saveAnalysis(t.id, serializeAnalysis(a)); }
+    }
+    this.save();
+    this.emit('change');
+    this.emit('playlists');
+    return stats;
   }
 
   enqueue(t) {

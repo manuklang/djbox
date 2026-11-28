@@ -3,6 +3,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { importRekordbox, importTraktor, importSerato, findTraktorCollection, findSeratoRoots } from './importers.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const RENDERER = path.join(__dirname, '..', 'renderer');
@@ -61,6 +62,10 @@ function buildMenu() {
       submenu: [
         { label: 'Dateien importieren …', accelerator: 'CmdOrCtrl+O', click: () => win?.webContents.executeJavaScript("document.querySelector('.imp-files').click()") },
         { label: 'Ordner importieren …', accelerator: 'CmdOrCtrl+Shift+O', click: () => win?.webContents.executeJavaScript("document.querySelector('.imp-folder').click()") },
+        { type: 'separator' },
+        { label: 'Aus Rekordbox übernehmen (XML) …', click: () => win?.webContents.executeJavaScript("window.__djbox.importLibrary('rekordbox')") },
+        { label: 'Aus Serato übernehmen', click: () => win?.webContents.executeJavaScript("window.__djbox.importLibrary('serato')") },
+        { label: 'Aus Traktor übernehmen', click: () => win?.webContents.executeJavaScript("window.__djbox.importLibrary('traktor')") },
         { type: 'separator' },
         { label: 'Aufnahmen-Ordner öffnen', click: async () => { await fsp.mkdir(recDir(), { recursive: true }); shell.openPath(recDir()); } },
         { type: 'separator' },
@@ -218,6 +223,43 @@ function registerIpc() {
     fs.writeSync(fd, wavHeader(bytes, sampleRate), 0, 44, 0);
     fs.closeSync(fd);
     return file;
+  });
+  ipcMain.handle('import-library', async (_e, kind, opts = {}) => {
+    let file = opts.path || null;
+    if (kind === 'rekordbox') {
+      if (!file) {
+        const r = await dialog.showOpenDialog(win, {
+          title: 'Rekordbox-Bibliothek (XML) wählen',
+          message: 'In Rekordbox: Datei › Bibliothek exportieren › „Sammlung im xml-Format exportieren“',
+          properties: ['openFile'], filters: [{ name: 'Rekordbox XML', extensions: ['xml'] }],
+        });
+        if (r.canceled) return null;
+        file = r.filePaths[0];
+      }
+      return { ...(await importRekordbox(file)), file };
+    }
+    if (kind === 'traktor') {
+      file = file || (await findTraktorCollection());
+      if (!file) {
+        const r = await dialog.showOpenDialog(win, { title: 'Traktor collection.nml wählen', properties: ['openFile'], filters: [{ name: 'Traktor Collection', extensions: ['nml'] }] });
+        if (r.canceled) return null;
+        file = r.filePaths[0];
+      }
+      return { ...(await importTraktor(file)), file };
+    }
+    if (kind === 'serato') {
+      let roots;
+      if (file) roots = [{ dir: file, root: opts.root || (file.match(/^(\/Volumes\/[^/]+)\/_Serato_/) || [null, '/'])[1] }];
+      else roots = await findSeratoRoots();
+      if (!roots.length) {
+        const r = await dialog.showOpenDialog(win, { title: 'Serato-Ordner (_Serato_) wählen', properties: ['openDirectory'] });
+        if (r.canceled) return null;
+        const d = r.filePaths[0];
+        roots = [{ dir: d, root: (d.match(/^(\/Volumes\/[^/]+)\/_Serato_/) || [null, '/'])[1] }];
+      }
+      return { ...(await importSerato(roots, { readCues: opts.readCues !== false })), file: roots.map((r) => r.dir).join(', ') };
+    }
+    throw new Error('Unbekannte Quelle');
   });
   ipcMain.on('reveal', (_e, p) => { if (typeof p === 'string' && path.isAbsolute(p)) shell.showItemInFolder(p); });
 }

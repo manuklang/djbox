@@ -148,6 +148,10 @@ export const platform = {
     return a.download;
   },
   revealFile(p) { api?.reveal(p); },
+  async importLibrary(kind, opts) {
+    if (!api) throw new Error('Bibliotheks-Import ist nur in der Mac-App verfügbar');
+    return api.importLibrary(kind, opts);
+  },
 };
 
 export function wavHeader(dataBytes, sampleRate, channels = 2, bits = 16) {

@@ -245,6 +245,43 @@ console.log('echo after', echoAfter);
 check(echoAfter.playing && Math.abs(echoAfter.bpm - 174) < 0.5 && !echoAfter.outFx, 'after echo-out: 174 BPM track plays at native tempo, FX reset');
 await page.evaluate(() => window.__djbox.toggleAutomix());
 
+// ---------- library import: Rekordbox / Traktor / Serato ----------
+const { makeFixtures } = await import('./make-import-fixtures.mjs');
+const fxp = makeFixtures(path.join(tmp, 'fixtures'));
+const imp = {};
+for (const [kind, p] of [['rekordbox', fxp.rekordbox], ['traktor', fxp.traktor], ['serato', fxp.serato]]) {
+  imp[kind] = await page.evaluate(({ kind, p }) => window.__djbox.importLibrary(kind, { path: p }), { kind, p });
+  await page.evaluate(() => document.querySelector('#import-result').classList.add('hidden'));
+}
+console.log('import stats', Object.fromEntries(Object.entries(imp).map(([k, v]) => [k, v && { added: v.added, updated: v.updated, missing: v.missing, cues: v.cues, grids: v.grids, playlists: v.playlists }])));
+await page.waitForFunction(() => window.__djbox.library.tracks.every((t) => t.analyzed || t.error), null, { timeout: 60000 });
+const lib2 = await page.evaluate(async () => {
+  const L = window.__djbox.library;
+  const find = (f) => L.tracks.find(f);
+  const night = find((t) => t.path?.endsWith('Night Drive (124 Am).wav'));
+  const sunWav = find((t) => t.path?.endsWith('Sunrise (128 C).wav'));
+  const tagged = find((t) => t.path?.endsWith('Serato Tagged - Sunrise.mp3'));
+  const an = await L.getAnalysis(night);
+  const as = sunWav && await L.getAnalysis(sunWav);
+  return {
+    nightOutro: night.hotCues[3]?.name, nightRating: night.rating, nightFirstBeat: an.firstBeat, nightBpm: an.bpm,
+    sunWav: !!sunWav, sunCue1: sunWav?.hotCues[1]?.name, sunGrid: as && [as.bpm, as.firstBeat],
+    tagged: tagged && [tagged.hotCues[0]?.name, tagged.hotCues[0]?.color, tagged.hotCues[4]?.name],
+    playlists: L.playlists.map((p) => `${p.name}:${p.trackIds.length}`),
+  };
+});
+console.log('import library', lib2);
+check(imp.rekordbox?.missing === 1 && imp.rekordbox?.updated === 2, 'Rekordbox import: existing tracks merged, missing file reported');
+check(lib2.nightOutro === 'Outro' && lib2.nightRating === 4, 'Rekordbox hot cue + rating applied');
+check(Math.abs(lib2.nightBpm - 124) < 1e-6 && Math.abs(lib2.nightFirstBeat - 0.348) < 0.01, 'imported Rekordbox beat grid replaces the stored grid (normalised to bar 1)');
+check(lib2.sunWav && lib2.sunCue1 === 'Break' && lib2.sunGrid && lib2.sunGrid[0] === 128 && Math.abs(lib2.sunGrid[1]) < 1e-6, 'Traktor import: new track with hot cues; grid kept after analysis');
+if (fxp.seratoMp3) check(lib2.tagged && lib2.tagged[0] === 'Intro' && lib2.tagged[1] === '#cc0000' && lib2.tagged[2] === 'Drop', 'Serato import: cue points from file tags');
+check(['Rekordbox: Gigs / Friday Warmup:2', 'Traktor: Peak Time:2', 'Serato: House / Deep:'].every((n) => lib2.playlists.some((p) => p.startsWith(n))), 'playlists / crates created with source prefix');
+await page.evaluate((p) => window.__djbox.importLibrary('rekordbox', { path: p }), fxp.rekordbox);
+await sleep(300);
+await page.screenshot({ path: path.join(shots, 'import.png') });
+await page.evaluate(() => document.querySelector('#import-result').classList.add('hidden'));
+
 // help overlay screenshot
 await page.keyboard.press('Shift+Slash');
 await sleep(200);

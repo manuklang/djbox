@@ -18,4 +18,5 @@ contextBridge.exposeInMainWorld('djbox', {
   recChunk: (u8) => ipcRenderer.send('rec-chunk', u8),
   recStop: () => ipcRenderer.invoke('rec-stop'),
   reveal: (p) => ipcRenderer.send('reveal', p),
+  importLibrary: (kind, opts) => ipcRenderer.invoke('import-library', kind, opts),
 });

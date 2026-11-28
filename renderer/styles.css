@@ -375,3 +375,20 @@ body.midi-learn .learn-target { outline: 2px solid #c45bff !important; animation
 .nrg { display: inline-block; width: 42px; height: 6px; border-radius: 3px; background: var(--panel-3); overflow: hidden; vertical-align: middle; }
 .nrg i { display: block; height: 100%; background: linear-gradient(90deg, #3ddc84, #ffb02e, #ff3b5c); background-size: 42px 100%; }
 .monitor { margin: 0; min-height: 96px; max-height: 140px; overflow: auto; padding: 8px; border-radius: 6px; background: #0b0d12; border: 1px solid var(--line-2); font: 11px var(--mono); color: #9fe7b8; white-space: pre; }
+
+/* ---------- library import ---------- */
+.side-section.imports .ico.src { width: 16px; height: 16px; border-radius: 4px; font-size: 9px; font-weight: 900; display: grid; place-items: center; color: #000; }
+.ico.src.rb { background: #2ec5ff; }
+.ico.src.se { background: #3ddc84; }
+.ico.src.tr { background: #ff8a3d; }
+.linkish { background: none; border: none; color: var(--accent); cursor: pointer; padding: 0; font: inherit; text-decoration: underline; }
+.ir-file { font-size: 11px; color: var(--text-3); margin: -8px 0 14px; word-break: break-all; }
+.ir-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ir-stats div { padding: 10px; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--line); display: flex; flex-direction: column; }
+.ir-stats b { font: 700 20px var(--mono); }
+.ir-stats span { color: var(--text-3); font-size: 11px; }
+.ir-note { color: var(--text-2); margin: 14px 0 6px; }
+.ir-missing summary { cursor: pointer; color: var(--orange); margin: 6px 0; }
+.lib-side { overflow-y: auto; }
+.side-section.playlists { flex: 1 0 auto; min-height: 56px; overflow: visible; }
+.side-section.imports .side-item { height: 24px; }

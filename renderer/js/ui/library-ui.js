@@ -37,7 +37,7 @@ const COLUMNS = [
 ];
 
 export class LibraryUI {
-  constructor(root, library, { onLoad, onImportFiles, onImportFolder, getDecks, onDropFiles, onReveal }) {
+  constructor(root, library, { onLoad, onImportFiles, onImportFolder, getDecks, onDropFiles, onReveal, onImportLibrary }) {
     this.root = root;
     this.lib = library;
     this.onLoad = onLoad;
@@ -60,6 +60,12 @@ export class LibraryUI {
         </div>
         <div class="side-head">Playlists <button class="icon-btn add-pl" title="Neue Playlist">＋</button></div>
         <div class="side-section playlists"></div>
+        <div class="side-head">Import aus</div>
+        <div class="side-section imports">
+          <button class="side-item" data-import="rekordbox" title="Rekordbox: Datei › Bibliothek exportieren › Sammlung im xml-Format"><span class="ico src rb">R</span>Rekordbox</button>
+          <button class="side-item" data-import="serato" title="Liest ~/Music/_Serato_ und externe Laufwerke automatisch"><span class="ico src se">S</span>Serato</button>
+          <button class="side-item" data-import="traktor" title="Findet die neueste collection.nml automatisch"><span class="ico src tr">T</span>Traktor</button>
+        </div>
         <div class="side-foot">
           <button class="btn sm imp-files">Dateien importieren</button>
           <button class="btn sm imp-folder">Ordner importieren</button>
@@ -81,6 +87,7 @@ export class LibraryUI {
             <p>Ziehe Musikdateien oder Ordner hierher – oder importiere sie.</p>
             <div><button class="btn imp-files2">Dateien wählen</button> <button class="btn imp-folder2">Ordner wählen</button></div>
             <p class="hint">MP3 · WAV · AIFF · FLAC · M4A/AAC · OGG</p>
+            <p>…oder deine bestehende Bibliothek übernehmen: <button class="linkish" data-import="rekordbox">Rekordbox</button> · <button class="linkish" data-import="serato">Serato</button> · <button class="linkish" data-import="traktor">Traktor</button></p>
           </div>
         </div>
       </section>
@@ -105,6 +112,7 @@ export class LibraryUI {
       });
     });
 
+    root.querySelectorAll('[data-import]').forEach((b) => b.addEventListener('click', () => onImportLibrary?.(b.dataset.import)));
     q('.imp-files').onclick = q('.imp-files2').onclick = () => onImportFiles(this.currentPlaylistId());
     q('.imp-folder').onclick = q('.imp-folder2').onclick = () => onImportFolder(this.currentPlaylistId());
     q('.add-pl').onclick = () => {

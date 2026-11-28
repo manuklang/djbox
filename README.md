@@ -48,6 +48,22 @@ Alternativ baut der GitHub-Workflow **„Build macOS app“** (Actions → *Run 
 
 Eine Übersicht aller Tastaturkürzel gibt es mit **?** oder dem ⌨-Symbol.
 
+## Bibliothek aus Rekordbox, Serato oder Traktor übernehmen
+
+In der Seitenleiste unter **Import aus** (oder Menü *Ablage*):
+
+| Quelle | Was du tun musst | Übernommen wird |
+|---|---|---|
+| **Rekordbox** | In Rekordbox *Datei › Bibliothek exportieren › Sammlung im xml-Format exportieren*, dann die XML wählen | Tracks, Playlists inkl. Ordner, Hot Cues mit Farben und Namen, Memory Cues, Loops, Beatgrid, Tonart, Bewertung, Play Count |
+| **Serato** | nichts – `~/Musik/_Serato_` und `_Serato_`-Ordner auf externen Laufwerken werden automatisch gelesen | Tracks, Crates inkl. Unter-Crates, Hot Cues mit Farben und Namen (aus den Datei-Tags), BPM, Tonart |
+| **Traktor** | nichts – die neueste `collection.nml` wird automatisch gefunden | Tracks, Playlists inkl. Ordner, Hot Cues, Loops, Beatgrid, Tonart, Bewertung, Play Count |
+
+- Bereits vorhandene Tracks werden zusammengeführt (Cues landen in freien Slots, nichts wird überschrieben).
+- Importierte Beatgrids und Tonarten haben Vorrang vor der eigenen Analyse – deine gepflegten Grids bleiben erhalten.
+- Playlists erscheinen mit Präfix (z. B. „Rekordbox: Gigs / Freitag“); ein erneuter Import aktualisiert sie.
+- Nicht gefundene Dateien (verschoben, Laufwerk nicht angeschlossen) werden im Ergebnis-Dialog aufgelistet.
+- Rekordbox 6/7 speichert seine Datenbank verschlüsselt; deshalb der Weg über den XML-Export.
+
 ## Auto-Mix
 
 **AUTO MIX** (oben rechts oder Taste **M**) mixt selbstständig aus der aktuell angezeigten Liste (Sammlung, Playlist oder Suchergebnis):
@@ -126,6 +142,7 @@ scripts/     Tests, Testsignale, Icon, Browser-Server
 ```bash
 node scripts/test-analysis.mjs   # BPM-, Beatgrid- und Tonart-Erkennung an Testsignalen
 node scripts/test-automix.mjs    # Strukturerkennung + Auto-Mix-Planung
+node scripts/test-importers.mjs  # Rekordbox-/Traktor-/Serato-Importer
 node scripts/e2e.mjs             # startet die echte App und testet Import, Play, Sync, Loops, Aufnahme
 ```
 
@@ -134,4 +151,3 @@ node scripts/e2e.mjs             # startet die echte App und testet Import, Play
 - Zwei Decks (keine 4-Deck-Ansicht), keine Stems, kein Streaming-Dienst
 - Fertiges Controller-Mapping bisher nur für den DDJ-GRV6; andere Controller per MIDI-Learn
 - Kopfhörer-Cue nutzt ein zweites Ausgabegerät (Multikanal-Interfaces mit Kanal 3/4 werden noch nicht direkt angesprochen)
-- Keine Rekordbox-/Serato-/Traktor-Bibliotheksimporte
