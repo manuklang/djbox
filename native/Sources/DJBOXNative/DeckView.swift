@@ -127,8 +127,8 @@ struct DeckView: View {
     private var performance: some View {
         VStack(spacing: 6) {
             HStack(spacing: 4) {
-                ForEach(Array(["HOT CUE", "LOOP", "JUMP"].enumerated()), id: \.offset) { i, name in
-                    Button(name) { padMode = i }
+                ForEach(0..<3, id: \.self) { i in
+                    Button(["HOT CUE", "LOOP", "JUMP"][i]) { padMode = i }
                         .buttonStyle(.plain)
                         .font(.system(size: 9, weight: .heavy))
                         .padding(.horizontal, 7).frame(height: 20)

@@ -184,7 +184,7 @@ struct LibraryPane: View {
                     Button("Im Finder zeigen") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) }
                 }
                 Divider()
-                if case let .playlist(plId) = model.view {
+                if let plId = model.currentPlaylistId {
                     Button("Aus Playlist entfernen") {
                         if let i = model.playlists.firstIndex(where: { $0.id == plId }) {
                             model.playlists[i].trackIds.removeAll { ids.contains($0) }

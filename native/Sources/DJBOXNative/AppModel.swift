@@ -80,6 +80,11 @@ final class AppModel: ObservableObject {
 
     static let audioExtensions: Set<String> = ["mp3", "wav", "aif", "aiff", "flac", "m4a", "aac", "alac", "caf", "mp4", "ogg", "opus"]
 
+    var currentPlaylistId: String? {
+        if case let .playlist(id) = view { return id }
+        return nil
+    }
+
     func index(of id: String) -> Int? { tracks.firstIndex { $0.id == id } }
     func track(_ id: String) -> Track? { tracks.first { $0.id == id } }
 
@@ -206,16 +211,18 @@ final class AppModel: ObservableObject {
                     result = a
                 } catch { errorText = error.localizedDescription }
             }
+            let finalResult = result
+            let finalError = errorText
             await MainActor.run {
                 if let i = self.index(of: id) {
-                    if let a = result {
+                    if let a = finalResult {
                         self.tracks[i].bpm = a.bpm
                         self.tracks[i].key = a.key
                         self.tracks[i].camelot = a.camelot
                         self.tracks[i].duration = a.duration
                         self.tracks[i].analyzed = true
                     } else {
-                        self.tracks[i].error = errorText
+                        self.tracks[i].error = finalError
                     }
                     self.scheduleSave()
                 }

@@ -66,7 +66,7 @@ enum AudioLoader {
         if let items = try? await asset.load(.commonMetadata) {
             for item in items {
                 guard let key = item.commonKey else { continue }
-                let value = try? await item.load(.stringValue)
+                let value: String? = (try? await item.load(.stringValue)) ?? nil
                 switch key {
                 case .commonKeyTitle: title = value
                 case .commonKeyArtist: artist = value

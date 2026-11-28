@@ -8,9 +8,9 @@ private func bands(_ wf: Waveform, _ b0: Int, _ b1: Int) -> (Double, Double, Dou
     let lo = max(0, b0), hi = min(n, max(b0 + 1, b1))
     guard lo < hi else { return (0, 0, 0) }
     var l: UInt8 = 0, m: UInt8 = 0, h: UInt8 = 0
-    wf.low.withUnsafeBytes { L in
-        wf.mid.withUnsafeBytes { M in
-            wf.high.withUnsafeBytes { H in
+    wf.low.withUnsafeBytes { (L: UnsafeRawBufferPointer) in
+        wf.mid.withUnsafeBytes { (M: UnsafeRawBufferPointer) in
+            wf.high.withUnsafeBytes { (H: UnsafeRawBufferPointer) in
                 for i in lo..<hi {
                     l = max(l, L[i]); m = max(m, M[i]); h = max(h, H[i])
                 }
