@@ -7,6 +7,8 @@ import { LibraryUI } from './ui/library-ui.js';
 import { ZoomWaveform } from './ui/waveform.js';
 import { registry } from './ui/controls.js';
 import { Midi } from './midi.js';
+import { AutoMix, STYLE_NAMES } from './automix/automix.js';
+import { camelotColor } from './ui/library-ui.js';
 import { platform, isElectron, isMac } from './platform.js';
 
 const ACCENTS = ['#2ec5ff', '#ff8a3d'];
@@ -66,6 +68,10 @@ class App {
       d.addEventListener('state', () => this.updateMaster());
       d.addEventListener('loaded', () => { this.libUI.renderRows(true); this.updateMaster(); });
     }
+
+    this.toast = toast;
+    this.automix = new AutoMix(this);
+    this.buildAutomixBar();
 
     this.bindWaveStrip();
     this.bindTopbar();
@@ -272,6 +278,8 @@ class App {
   // ---------- frame loop ----------
   loop() {
     this.maintainSync();
+    this.midi?.controller?.updateLeds();
+    if (!this._amT || performance.now() - this._amT > 150) { this._amT = performance.now(); this.updateAutomixBar(); }
     for (const z of this.zooms) z.draw();
     for (const u of this.deckUIs) u.frame();
     this.mixer.frame();
@@ -381,12 +389,31 @@ class App {
       midiInfo.textContent = `${names} · ${Object.keys(this.midi.map).length} Zuordnungen`;
     }
     $('#set-midi-clear').onclick = () => { this.midi?.clear(); toast('MIDI-Zuordnungen gelöscht'); this.openSettings(); };
+    const inv = $('#set-grv6-invert');
+    inv.checked = !!s.grv6InvertTempo;
+    inv.onchange = () => { this.library.setSetting('grv6InvertTempo', inv.checked); if (this.midi?.controller) this.midi.controller.invertTempo = inv.checked; };
+    $('#set-controller').textContent = this.midi?.controller ? `${this.midi.controller.name} verbunden${this.midi.controller.out ? ' · LED-Rückmeldung aktiv' : ''}` : 'Kein unterstützter Controller verbunden (DDJ-GRV6 wird automatisch erkannt)';
+    clearInterval(this._monTimer);
+    const mon = $('#set-monitor');
+    const hex = (b) => b.toString(16).toUpperCase().padStart(2, '0');
+    this._monTimer = setInterval(() => {
+      if ($('#settings').classList.contains('hidden')) { clearInterval(this._monTimer); return; }
+      const log = this.midi?.log || [];
+      mon.textContent = log.length ? log.slice(-8).reverse().map((m) => `${m.bytes.map(hex).join(' ')}   ${m.dev}`).join('\n') : 'Noch keine MIDI-Nachrichten empfangen.';
+    }, 200);
   }
 
   async initMidi() {
     this.midi = new Midi({
       get: () => this.library.settings.midi,
       set: (m) => this.library.setSetting('midi', m),
+    });
+    this.midi.app = this;
+    this.midi.addEventListener('controller', (e) => {
+      const c = e.detail;
+      $('#btn-midi').classList.toggle('connected', !!c);
+      $('#btn-midi').textContent = c ? 'GRV6' : 'MIDI';
+      toast(c ? `${c.name} erkannt – Mapping aktiv${c.out ? ' (inkl. LEDs)' : ''}` : 'Controller getrennt', { ms: 3500 });
     });
     const ok = await this.midi.init();
     // settings may only be loaded after init: refresh mapping
@@ -403,6 +430,60 @@ class App {
       const el = e.target.closest('[data-control]');
       if (el) { e.stopPropagation(); e.preventDefault(); this.midi.pick(el); }
     }, { capture: true });
+  }
+
+  // ---------- auto-mix ----------
+  toggleAutomix() {
+    if (this.automix.enabled) { this.automix.stop(); toast('Auto-Mix aus'); }
+    else this.automix.start().then(() => this.automix.enabled && toast('Auto-Mix läuft – Tracks aus der aktuellen Liste'));
+  }
+
+  buildAutomixBar() {
+    const bar = document.createElement('div');
+    bar.id = 'automix-bar';
+    bar.className = 'hidden';
+    bar.innerHTML = `
+      <span class="am-badge"><i></i>AUTO MIX</span>
+      <span class="am-status"></span>
+      <span class="am-style"></span>
+      <span class="am-next"></span>
+      <div class="am-progress"><i></i></div>
+      <select class="am-mode" title="Track-Auswahl"><option value="smart">Smart (Tonart · Tempo · Energie)</option><option value="list">Listen-Reihenfolge</option></select>
+      <button class="btn sm am-skip" title="Anderen nächsten Track wählen">↻ Anderer</button>
+      <button class="btn sm am-now" title="Übergang jetzt starten (N)">⏩ Jetzt mixen</button>
+      <button class="btn sm am-stop" title="Auto-Mix beenden (M)">Stop</button>`;
+    $('#library .lib-main').prepend(bar);
+    bar.querySelector('.am-mode').onchange = (e) => { this.automix.mode = e.target.value; };
+    bar.querySelector('.am-skip').onclick = () => this.automix.skipNext();
+    bar.querySelector('.am-now').onclick = () => this.automix.mixNow();
+    bar.querySelector('.am-stop').onclick = () => this.toggleAutomix();
+    $('#btn-automix').onclick = () => this.toggleAutomix();
+    this.automix.addEventListener('change', () => this.updateAutomixBar());
+    this.amBar = bar;
+  }
+
+  updateAutomixBar() {
+    const am = this.automix, bar = this.amBar;
+    bar.classList.toggle('hidden', !am.enabled);
+    $('#btn-automix').classList.toggle('active', am.enabled);
+    if (!am.enabled) return;
+    const st = am.status();
+    bar.classList.toggle('mixing', am.state === 'transition');
+    bar.querySelector('.am-status').textContent = st.text;
+    bar.querySelector('.am-style').textContent = st.info || '';
+    bar.querySelector('.am-style').classList.toggle('hidden', !st.info);
+    const nx = bar.querySelector('.am-next');
+    if (st.next) {
+      const key = `${st.next.id}|${st.next.camelot}`;
+      if (nx.dataset.key !== key) {
+        nx.dataset.key = key;
+        nx.innerHTML = 'Als Nächstes: <b></b> <span class="dim"></span> ' + (st.next.camelot ? `<span class="cam" style="--cam:${camelotColor(st.next.camelot)}">${st.next.camelot}</span>` : '') + ` <span class="mono">${st.next.bpm ? st.next.bpm.toFixed(1) : ''}</span>`;
+        nx.querySelector('b').textContent = st.next.title;
+        nx.querySelector('.dim').textContent = st.next.artist ? '– ' + st.next.artist : '';
+      }
+    } else { nx.textContent = ''; nx.dataset.key = ''; }
+    bar.querySelector('.am-progress i').style.width = `${Math.round((st.progress || 0) * 100)}%`;
+    void STYLE_NAMES;
   }
 
   // ---------- keyboard ----------
@@ -427,6 +508,8 @@ class App {
       if (e.code === 'ArrowDown') { e.preventDefault(); this.libUI.moveSelection(1); return; }
       if (e.code === 'ArrowLeft' && e.shiftKey) { this.loadTrack(this.libUI.selectedTrack(), 0); return; }
       if (e.code === 'ArrowRight' && e.shiftKey) { this.loadTrack(this.libUI.selectedTrack(), 1); return; }
+      if (e.code === 'KeyM') { this.toggleAutomix(); return; }
+      if (e.code === 'KeyN') { this.automix.mixNow(); return; }
       if (e.code === 'KeyG') { this.mixer.xfader.set(this.engine.xfader - 0.1, true); return; }
       if (e.code === 'KeyH') { this.mixer.xfader.set(this.engine.xfader + 0.1, true); return; }
       if (e.code === 'Space') { e.preventDefault(); const d = this.decks.find((x) => x.playing) || this.decks[0]; d.togglePlay(); return; }

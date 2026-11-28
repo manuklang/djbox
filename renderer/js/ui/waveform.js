@@ -110,6 +110,25 @@ export class ZoomWaveform {
       c.fillRect(x0, 0, x1 - x0, H);
     }
 
+    // auto-mix transition region
+    if (deck.autoMark) {
+      const m = deck.autoMark;
+      const x0 = (m.from - t0) * pps, x1 = (m.to - t0) * pps;
+      const g = c.createLinearGradient(x0, 0, x1, 0);
+      g.addColorStop(0, 'rgba(196, 91, 255, 0.05)');
+      g.addColorStop(1, 'rgba(196, 91, 255, 0.28)');
+      c.fillStyle = g;
+      c.fillRect(x0, 0, x1 - x0, H);
+      c.fillStyle = '#c45bff';
+      c.fillRect(x0, 0, Math.max(1, dpr) * 2, H);
+      if (m.swap) {
+        const xs = (m.swap - t0) * pps;
+        for (let y = 0; y < H; y += 6 * dpr) c.fillRect(xs, y, Math.max(1, dpr), 3 * dpr);
+      }
+      c.font = `bold ${9 * dpr}px -apple-system, system-ui, sans-serif`;
+      c.fillText('AUTO MIX', x0 + 5 * dpr, 11 * dpr);
+    }
+
     // waveform bars, batched per band
     const amp = (mid - 2 * dpr) / 255;
     const bands = [['low', WF_COLORS.low, 1], ['mid', WF_COLORS.mid, 0.82], ['high', WF_COLORS.high, 0.6]];
@@ -265,6 +284,11 @@ export class OverviewWaveform {
       c.fillStyle = deck.loop.on ? 'rgba(61,220,132,0.4)' : 'rgba(255,255,255,0.15)';
       const x0 = px(deck.loop.start / deck.sr);
       c.fillRect(x0, 0, Math.max(2, px(deck.loop.end / deck.sr) - x0), H);
+    }
+    if (deck.autoMark) {
+      c.fillStyle = 'rgba(196, 91, 255, 0.45)';
+      const x0 = px(deck.autoMark.from);
+      c.fillRect(x0, 0, Math.max(2, px(deck.autoMark.to) - x0), H);
     }
     c.fillStyle = '#ff9f1a';
     c.fillRect(px(deck.cuePoint), 0, Math.max(1, dpr), H);

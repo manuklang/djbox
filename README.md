@@ -48,6 +48,36 @@ Alternativ baut der GitHub-Workflow **„Build macOS app“** (Actions → *Run 
 
 Eine Übersicht aller Tastaturkürzel gibt es mit **?** oder dem ⌨-Symbol.
 
+## Auto-Mix
+
+**AUTO MIX** (oben rechts oder Taste **M**) mixt selbstständig aus der aktuell angezeigten Liste (Sammlung, Playlist oder Suchergebnis):
+
+- **Trackauswahl** nach Tonart (Camelot), Tempo inkl. Half/Double-Time und Energieverlauf (sanfter Aufbau mit kurzen Verschnaufpausen) – oder streng in Listen-Reihenfolge.
+- **Strukturanalyse** jedes Tracks: Takte, Intro (wo Kick/Bass einsetzen), Outro, Breakdowns, Energie 1–10 (auch als Spalte in der Bibliothek).
+- **Phrasengenauer Übergang**: Mix-Out am Outro-Beginn des laufenden Tracks, Mix-In so gewählt, dass der Bass des neuen Tracks genau auf dem Bass-Swap einsetzt; 8, 16 oder 32 Takte.
+- **Drei Übergangsarten**
+  - *Bass-Swap-Blend*: Höhen und Mitten des neuen Tracks blenden ein, auf einer Phrasengrenze tauschen die Bässe innerhalb eines Beats, der alte Track verliert Mitten/Höhen, bekommt einen Hochpass und blendet aus.
+  - *Filter-Blend* (bei Tonart-Konflikt): neuer Track öffnet aus dem Tiefpass, alter verschwindet im Hochpass.
+  - *Echo-Out* (bei großem Tempo-Sprung): taktsynchrones Echo, trockenes Signal wird abgeschnitten, der neue Track startet auf der Eins in seinem eigenen Tempo.
+- Tempo und Phase werden synchronisiert und nach dem Übergang sanft zum Originaltempo zurückgeführt.
+- Alle Bewegungen sind live an den Reglern sichtbar; Übergänge erscheinen lila in den Wellenformen. **Jetzt mixen** (N) startet sofort auf der nächsten 4-Takt-Grenze, **Anderer** wählt einen anderen Folgetrack.
+
+## Controller: AlphaTheta DDJ-GRV6
+
+Wird automatisch erkannt (Button oben zeigt **GRV6**), inklusive LED-Rückmeldung:
+
+| Bereich | Belegung |
+|---|---|
+| Decks 1/3 → A, 2/4 → B | PLAY, CUE (SHIFT: an den Anfang), SYNC (SHIFT: Master), MASTER TEMPO = Key Lock (SHIFT: Tempo-Bereich), Tempo-Fader 14 Bit |
+| Jog-Wheels | oben berühren = Scratch, Ring = Pitch Bend, SHIFT + Jog = schnelles Suchen |
+| Loops | LOOP IN / OUT, RELOOP/EXIT, SHIFT+LOOP IN = 4-Beat-Loop, CUE/LOOP CALL ◀▶ = Loop halbieren/verdoppeln bzw. zum vorigen/nächsten Cue |
+| Pads | Hot Cue (SHIFT löscht), Beat Jump, Beat Loop; Sampler-Modus = Hot Cues |
+| Mixer | Trim, EQ Hi/Mid/Low, Kanalfader, CFX-Knopf = Filter, Kopfhörer-CUE, Crossfader, Master, Kopfhörer Mix/Level – alle mit Soft-Takeover |
+| Beat FX | Effektwahl, Beat ◀▶, Level/Depth, ON, Kanalwahl (CH1, CH2, Master = beide) |
+| Browse | Drehen = Track wählen, Drücken/LOAD = laden |
+
+Die Belegung folgt der öffentlichen MIDI-Message-List (E1) des Geräts. Sollte ein Element anders reagieren, lässt es sich per **MIDI-Learn** überschreiben; der **MIDI-Monitor** in den Einstellungen zeigt eingehende Nachrichten. Falls der Tempo-Fader verkehrt herum arbeitet: Einstellungen → „Tempo-Fader-Richtung umkehren“.
+
 ## Funktionen
 
 **Decks**
@@ -95,12 +125,13 @@ scripts/     Tests, Testsignale, Icon, Browser-Server
 
 ```bash
 node scripts/test-analysis.mjs   # BPM-, Beatgrid- und Tonart-Erkennung an Testsignalen
+node scripts/test-automix.mjs    # Strukturerkennung + Auto-Mix-Planung
 node scripts/e2e.mjs             # startet die echte App und testet Import, Play, Sync, Loops, Aufnahme
 ```
 
 ## Grenzen (aktueller Stand)
 
 - Zwei Decks (keine 4-Deck-Ansicht), keine Stems, kein Streaming-Dienst
-- MIDI wird per Learn zugeordnet; fertige Controller-Mappings und Jog-Wheels über MIDI gibt es noch nicht
+- Fertiges Controller-Mapping bisher nur für den DDJ-GRV6; andere Controller per MIDI-Learn
 - Kopfhörer-Cue nutzt ein zweites Ausgabegerät (Multikanal-Interfaces mit Kanal 3/4 werden noch nicht direkt angesprochen)
 - Keine Rekordbox-/Serato-/Traktor-Bibliotheksimporte

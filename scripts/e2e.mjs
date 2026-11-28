@@ -151,6 +151,100 @@ await sleep(800);
 const lib = JSON.parse(fs.readFileSync(path.join(tmp, 'data', 'library.json'), 'utf8'));
 check(lib.tracks.length === 3 && lib.tracks.some((t) => t.hotCues?.[0]), 'library + hot cues persisted');
 
+// ---------- DDJ-GRV6 mapping (simulated MIDI) ----------
+await page.evaluate(() => { const [a, b] = window.__djbox.decks; a.pause(); b.pause(); a.loop.on && a.exitLoop(); a.channel.fx.setOn(false); });
+const grv = await page.evaluate(async () => {
+  const { DDJGRV6 } = await import('./js/controllers/ddj-grv6.js');
+  const app = window.__djbox;
+  const sent = [];
+  const c = new DDJGRV6(app, { send: (m) => sent.push(m) });
+  c.inputId = 'fake';
+  app.midi.controller = c;
+  const msg = (a, b, v) => app.midi.onMessage([a, b, v], { id: 'fake', name: 'DDJ-GRV6 MIDI' });
+  const knob = (id) => window.__djbox && document.querySelector(`[data-control="${id}"]`) && (await_get(id));
+  function await_get(id) { return null; }
+  const { registry } = await import('./js/ui/controls.js');
+  const get = (id) => registry.get(id).get();
+  const r = {};
+  // soft takeover: a jump far away is ignored, approaching then moving is applied
+  msg(0xb0, 0x0f, 0); msg(0xb0, 0x2f, 0);
+  r.lowJumpIgnored = get('mixerA.low');
+  msg(0xb0, 0x0f, 60); msg(0xb0, 0x2f, 0); msg(0xb0, 0x0f, 10); msg(0xb0, 0x2f, 0);
+  r.lowAfterPickup = get('mixerA.low');
+  msg(0xb6, 0x1f, 64); msg(0xb6, 0x3f, 0); r.xfader = get('mixer.crossfader');
+  msg(0xb6, 0x17, 64); msg(0xb6, 0x37, 0); msg(0xb6, 0x17, 90); msg(0xb6, 0x37, 0); r.filter = get('mixerA.filter');
+  msg(0x97, 0x02, 0x7f); r.hotcue = !!app.decks[0].hotCues[2];
+  msg(0x98, 0x02, 0x7f); r.hotcueDeleted = !app.decks[0].hotCues[2];
+  msg(0xb0, 0x00, 0x40); msg(0xb0, 0x20, 0); msg(0xb0, 0x00, 0x30); msg(0xb0, 0x20, 0); r.pitch = app.decks[0].pitch;
+  msg(0xb0, 0x00, 0x40); msg(0xb0, 0x20, 0);
+  msg(0x90, 0x0b, 0x7f); msg(0x90, 0x0b, 0);
+  await new Promise((res) => setTimeout(res, 300));
+  r.playing = app.decks[0].playing;
+  c.lastLed = 0; c.updateLeds();
+  r.playLed = sent.some((m) => m[0] === 0x90 && m[1] === 0x0b && m[2] === 0x7f);
+  r.vuLed = sent.some((m) => m[0] === 0xb0 && m[1] === 0x02 && m[2] > 0);
+  msg(0x91, 0x0b, 0x7f); // deck 2 play toggles deck B
+  await new Promise((res) => setTimeout(res, 100));
+  r.deckBPlaying = app.decks[1].playing;
+  msg(0x90, 0x0b, 0x7f); msg(0x91, 0x0b, 0x7f);
+  app.midi.controller = null;
+  return r;
+});
+console.log('grv6', grv);
+check(Math.abs(grv.lowJumpIgnored - 0.5) < 0.01 && grv.lowAfterPickup < 0.1, 'GRV6: EQ via 14-bit CC with soft takeover');
+check(Math.abs(grv.xfader - 0.5) < 0.01 && grv.filter > 0.65, 'GRV6: crossfader + CFX filter');
+check(grv.hotcue && grv.hotcueDeleted, 'GRV6: hot cue pad set / SHIFT+pad delete');
+check(grv.pitch < -0.2, 'GRV6: tempo slider (top = slower)');
+check(grv.playing && grv.deckBPlaying, 'GRV6: PLAY on deck 1 and deck 2');
+check(grv.playLed && grv.vuLed, 'GRV6: LED feedback (play + VU meter)');
+
+// ---------- Auto-Mix: full transition ----------
+await page.evaluate(() => {
+  const app = window.__djbox;
+  app.decks.forEach((d) => d.pause());
+  app.decks[1].unload();
+  app.automix.maxBars = 4;
+  app.automix.mode = 'smart';
+});
+await page.evaluate(() => window.__djbox.toggleAutomix());
+await page.waitForFunction(() => window.__djbox.automix.plan && window.__djbox.automix.next, null, { timeout: 20000 });
+const plan = await page.evaluate(() => {
+  const am = window.__djbox.automix;
+  const p = am.plan;
+  // jump close to the planned mix-out point to keep the test short
+  am.cur.seekSeconds(p.t0 - 1.5);
+  return { style: p.style, bars: p.bars, next: am.next.track.title, cur: am.cur.track.title, inLow: am.next.channel.state.low, inFader: am.next.channel.state.fader };
+});
+console.log('automix plan', plan);
+check(plan.style === 'blend' && plan.next.includes('Sunrise'), 'Auto-Mix picks the harmonic/tempo match and plans a bass-swap blend');
+check(plan.inLow === 0 && plan.inFader === 0, 'incoming deck prepared: bass killed, fader down');
+await page.waitForFunction(() => window.__djbox.automix.state === 'transition', null, { timeout: 15000 });
+await sleep(1500);
+const mid = await page.evaluate(() => { const am = window.__djbox.automix; return { prog: am.plan?.progress, inPlaying: am.next?.playing, inFader: am.next?.channel.state.fader, phase: am.next?.phaseError(am.cur), knobLow: document.querySelector('[data-control="mixerB.low"] .knob-cap').style.transform }; });
+console.log('automix mid', mid);
+check(mid.inPlaying && mid.inFader > 0.5 && Math.abs(mid.phase) < 0.03, 'transition: incoming playing in phase, fader up');
+await page.screenshot({ path: path.join(shots, 'automix.png') });
+await page.waitForFunction(() => window.__djbox.automix.state === 'waiting' && window.__djbox.automix.cur?.track?.title.includes('Sunrise'), null, { timeout: 30000 });
+const after = await page.evaluate(() => { const app = window.__djbox; const [a, b] = app.decks; return { aPlaying: a.playing, bPlaying: b.playing, bMaster: b.isMaster, aLow: a.channel.state.low, bLow: b.channel.state.low, aFader: a.channel.state.fader }; });
+console.log('automix after', after);
+check(!after.aPlaying && after.bPlaying && after.bMaster, 'after transition: outgoing stopped, incoming is master');
+check(after.aLow === 0.5 && after.bLow === 0.5 && after.aFader === 1, 'mixer reset to neutral');
+await page.waitForFunction(() => window.__djbox.automix.plan && window.__djbox.automix.next, null, { timeout: 20000 });
+const next2 = await page.evaluate(() => ({ style: window.__djbox.automix.plan.style, next: window.__djbox.automix.next.track.title }));
+console.log('automix next', next2);
+check(next2.next.includes('Rain') && next2.style === 'echo', 'next track queued automatically (174 BPM → echo-out)');
+await page.evaluate(() => { const am = window.__djbox.automix; am.cur.seekSeconds(am.plan.t0 - 1); });
+await page.waitForFunction(() => window.__djbox.automix.state === 'transition', null, { timeout: 15000 });
+await sleep(2600);
+const echoMid = await page.evaluate(() => { const am = window.__djbox.automix; const fx = am.cur.channel.fx; return { fxOn: fx.on, type: fx.type, dry: fx.dry.gain.value, inPlaying: am.next?.playing }; });
+console.log('echo mid', echoMid);
+check(echoMid.fxOn && echoMid.type === 'echo' && echoMid.dry < 0.1 && echoMid.inPlaying, 'echo-out: echo on, dry cut, incoming started on the bar');
+await page.waitForFunction(() => window.__djbox.automix.cur?.track?.title.includes('Rain') && window.__djbox.automix.state !== 'transition', null, { timeout: 20000 });
+const echoAfter = await page.evaluate(() => { const [a, b] = window.__djbox.decks; const r = b.track?.title.includes('Rain') ? b : a; const o = r === a ? b : a; return { bpm: r.currentBpm(), playing: r.playing, outFx: o.channel.fx.on }; });
+console.log('echo after', echoAfter);
+check(echoAfter.playing && Math.abs(echoAfter.bpm - 174) < 0.5 && !echoAfter.outFx, 'after echo-out: 174 BPM track plays at native tempo, FX reset');
+await page.evaluate(() => window.__djbox.toggleAutomix());
+
 // help overlay screenshot
 await page.keyboard.press('Shift+Slash');
 await sleep(200);

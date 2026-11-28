@@ -29,6 +29,7 @@ const COLUMNS = [
   { key: 'artist', label: 'Künstler', w: '1.5fr' },
   { key: 'bpm', label: 'BPM', w: 64, num: true },
   { key: 'camelot', label: 'Key', w: 58 },
+  { key: 'energy', label: 'Energie', w: 64, num: true },
   { key: 'duration', label: 'Zeit', w: 58, num: true },
   { key: 'genre', label: 'Genre', w: '1fr' },
   { key: 'plays', label: '▶', w: 40, num: true },
@@ -261,6 +262,7 @@ export class LibraryUI {
         <div class="td artist"></div>
         <div class="td num">${t.bpm ? t.bpm.toFixed(1) : (t.error ? '<span class="err" title="' + escapeAttr(t.error) + '">!</span>' : '<span class="pending">…</span>')}</div>
         <div class="td">${cam}</div>
+        <div class="td">${t.energy ? `<span class="nrg" title="Energie ${t.energy}/10"><i style="width:${t.energy * 10}%"></i></span>` : ''}</div>
         <div class="td num">${t.duration ? fmtTime(t.duration) : ''}</div>
         <div class="td genre"></div>
         <div class="td num dim">${t.plays || ''}</div>

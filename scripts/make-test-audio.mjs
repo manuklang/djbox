@@ -38,7 +38,7 @@ function wav(file, L, R) {
 
 const midiHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
-function track({ bpm, seconds, offset, chord, bass, file, seed = 1 }) {
+function track({ bpm, seconds, offset, chord, bass, file, seed = 1, intro = 8, outro = 8 }) {
   const n = Math.floor(seconds * SR);
   const L = new Float32Array(n), R = new Float32Array(n);
   const beat = 60 / bpm;
@@ -50,18 +50,21 @@ function track({ bpm, seconds, offset, chord, bass, file, seed = 1 }) {
     const b = t / beat;
     const bi = Math.floor(b);
     const bt = (b - bi) * beat; // time since beat
+    const bar = Math.floor(bi / 4);
+    const totalBars = Math.floor((seconds - offset) / beat / 4);
+    const main = bar >= intro && bar < totalBars - outro; // kick + bass only in the main part
     let s = 0;
     // kick on every beat, accented downbeat
-    const kAmp = bi % 4 === 0 ? 1 : 0.8;
+    const kAmp = main ? (bi % 4 === 0 ? 1 : 0.8) : 0;
     s += kAmp * Math.sin(2 * Math.PI * (50 + 120 * Math.exp(-bt * 30)) * bt) * Math.exp(-bt * 9) * 0.7;
     // offbeat hihat
     const ht = ((b + 0.5) % 1) * beat;
     s += rand() * Math.exp(-ht * 60) * 0.18;
     // clap on 2 and 4
-    if (bi % 2 === 1) s += rand() * Math.exp(-bt * 25) * 0.15;
+    if (main && bi % 2 === 1) s += rand() * Math.exp(-bt * 25) * 0.15;
     // bassline (root of chord) on offbeats
     const bassNote = bass[Math.floor(bi / 4) % bass.length];
-    s += Math.sin(2 * Math.PI * midiHz(bassNote) * t) * 0.18 * (ht < beat * 0.45 ? 1 : 0.2);
+    if (main) s += Math.sin(2 * Math.PI * midiHz(bassNote) * t) * 0.18 * (ht < beat * 0.45 ? 1 : 0.2);
     // pad chord
     const ch = chord[Math.floor(bi / 8) % chord.length];
     let pad = 0;

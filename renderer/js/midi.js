@@ -3,6 +3,7 @@
  * a note or CC of any connected controller.
  */
 import { registry } from './ui/controls.js';
+import { DDJGRV6, isGRV6 } from './controllers/ddj-grv6.js';
 
 export class Midi extends EventTarget {
   constructor(store) {
@@ -13,6 +14,9 @@ export class Midi extends EventTarget {
     this.learning = false;
     this.target = null;
     this.inputs = [];
+    this.controller = null;   // dedicated mapping (e.g. DDJ-GRV6)
+    this.app = null;
+    this.log = [];            // MIDI monitor (last messages)
   }
 
   async init() {
@@ -24,12 +28,27 @@ export class Midi extends EventTarget {
     }
     const attach = () => {
       this.inputs = [...this.access.inputs.values()];
-      for (const inp of this.inputs) inp.onmidimessage = (e) => this.onMessage(e.data);
+      for (const inp of this.inputs) inp.onmidimessage = (e) => this.onMessage(e.data, inp);
+      this.detectController();
       this.dispatchEvent(new Event('devices'));
     };
     this.access.onstatechange = attach;
     attach();
     return true;
+  }
+
+  detectController() {
+    const inp = this.inputs.find((i) => isGRV6(i.name) && i.state !== 'disconnected');
+    if (!inp) {
+      if (this.controller) { this.controller = null; this.dispatchEvent(new CustomEvent('controller', { detail: null })); }
+      return;
+    }
+    if (this.controller?.inputId === inp.id) return;
+    const out = [...this.access.outputs.values()].find((o) => isGRV6(o.name)) || null;
+    this.controller = new DDJGRV6(this.app, out, { invertTempo: !!this.app?.library.settings.grv6InvertTempo });
+    this.controller.inputId = inp.id;
+    this.controller.name = 'DDJ-GRV6';
+    this.dispatchEvent(new CustomEvent('controller', { detail: this.controller }));
   }
 
   setLearning(on) {
@@ -46,8 +65,10 @@ export class Midi extends EventTarget {
     el.classList.add('learn-target');
   }
 
-  onMessage(data) {
+  onMessage(data, input) {
     const [status, d1, d2 = 0] = data;
+    this.log.push({ t: performance.now(), dev: input?.name || '', bytes: [status, d1, d2] });
+    if (this.log.length > 60) this.log.shift();
     const type = status & 0xf0;
     const ch = status & 0x0f;
     let kind;
@@ -73,7 +94,13 @@ export class Midi extends EventTarget {
 
     const id = this.map[key];
     const ctl = id && registry.get(id);
-    if (!ctl) return;
+    if (!ctl) {
+      // dedicated controller mapping
+      if (this.controller && input && input.id === this.controller.inputId) {
+        try { this.controller.handle(status, d1, d2); } catch (err) { console.warn('GRV6 mapping', err); }
+      }
+      return;
+    }
     if (ctl.type === 'range') {
       ctl.set(value / 127);
     } else if (ctl.type === 'button') {

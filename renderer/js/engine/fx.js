@@ -127,9 +127,15 @@ export class FxUnit {
     this.build();
   }
 
+  /** Echo-out: stop feeding the effect and cut the dry signal; the echoes keep ringing. */
+  echoOut() {
+    this.cutDry = true;
+    this.apply();
+  }
+
   setBeats(b) { this.beats = b; this.updateTiming(); }
   setAmount(a) { this.amount = a; this.apply(); }
-  setOn(on) { this.on = on; this.apply(); }
+  setOn(on) { this.on = on; if (!on) this.cutDry = false; this.apply(); }
 
   updateTiming() {
     const t = this.ctx.currentTime;
@@ -159,8 +165,9 @@ export class FxUnit {
     } else if (ringOut) {
       wet = a * 0.9;
     }
-    this.dry.gain.setTargetAtTime(dry, t, tc);
-    this.send.gain.setTargetAtTime(send, t, tc);
+    if (this.cutDry) { dry = 0; send = 0; }
+    this.dry.gain.setTargetAtTime(dry, t, this.cutDry ? 0.008 : tc);
+    this.send.gain.setTargetAtTime(send, t, this.cutDry ? 0.008 : tc);
     this.wet.gain.setTargetAtTime(wet, t, ringOut ? 0.02 : tc);
     this.updateTiming();
   }

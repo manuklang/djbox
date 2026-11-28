@@ -10,7 +10,7 @@
   "scripts": {
     "start": "electron .",
     "web": "node scripts/serve.mjs",
-    "test": "node scripts/test-analysis.mjs && node scripts/e2e.mjs",
+    "test": "node scripts/test-analysis.mjs && node scripts/test-automix.mjs && node scripts/e2e.mjs",
     "dist": "bash scripts/build-mac.sh",
     "dist:arm64": "ARCH=arm64 bash scripts/build-mac.sh",
     "dist:x64": "ARCH=x64 bash scripts/build-mac.sh",

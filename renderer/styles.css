@@ -354,3 +354,24 @@ body.midi-learn .learn-target { outline: 2px solid #c45bff !important; animation
   .deck-body { grid-template-columns: 66px minmax(100px, 140px) minmax(0, 1fr) 40px; gap: 8px; }
   .loop-row .btn.sm { font-size: 9px; }
 }
+
+/* ---------- auto-mix ---------- */
+.top-btn.automix .dot { width: 8px; height: 8px; border-radius: 50%; background: #3b2a55; }
+.top-btn.automix.active { border-color: #c45bff; background: #2c1640; color: #fff; }
+.top-btn.automix.active .dot { background: #c45bff; box-shadow: 0 0 8px #c45bff; animation: blink 1.4s infinite; }
+.top-btn.connected { border-color: var(--green); color: var(--green); }
+#automix-bar { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-bottom: 1px solid #3d2560; background: linear-gradient(90deg, #1e1230, #141821 60%); position: relative; }
+#automix-bar.mixing { background: linear-gradient(90deg, #2c1645, #1a1426 70%); }
+.am-badge { display: inline-flex; align-items: center; gap: 6px; font-weight: 900; font-size: 10px; letter-spacing: 0.12em; color: #d9a6ff; }
+.am-badge i { width: 8px; height: 8px; border-radius: 50%; background: #c45bff; box-shadow: 0 0 8px #c45bff; }
+.am-status { font: 600 12px var(--mono); color: var(--text); min-width: 110px; }
+.am-style { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: #3a2257; color: #e5c8ff; white-space: nowrap; }
+.am-next { color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
+.am-next b { color: var(--text); }
+.am-next .dim { color: var(--text-3); }
+.am-progress { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; }
+.am-progress i { display: block; height: 100%; width: 0; background: #c45bff; transition: width 0.15s linear; }
+.am-mode { height: 24px; background: var(--panel-2); color: var(--text-2); border: 1px solid var(--line-2); border-radius: 5px; font-size: 11px; }
+.nrg { display: inline-block; width: 42px; height: 6px; border-radius: 3px; background: var(--panel-3); overflow: hidden; vertical-align: middle; }
+.nrg i { display: block; height: 100%; background: linear-gradient(90deg, #3ddc84, #ffb02e, #ff3b5c); background-size: 42px 100%; }
+.monitor { margin: 0; min-height: 96px; max-height: 140px; overflow: auto; padding: 8px; border-radius: 6px; background: #0b0d12; border: 1px solid var(--line-2); font: 11px var(--mono); color: #9fe7b8; white-space: pre; }

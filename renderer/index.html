@@ -16,6 +16,7 @@
     </div>
     <div class="top-actions">
       <button id="btn-rec" class="top-btn rec" title="Mix aufnehmen (WAV)"><span class="dot"></span>REC <span id="rec-time"></span></button>
+      <button id="btn-automix" class="top-btn automix" title="Auto-Mix an/aus (M)"><span class="dot"></span>AUTO MIX</button>
       <button id="btn-midi" class="top-btn" title="MIDI-Learn: Controller zuordnen">MIDI</button>
       <button id="btn-help" class="top-btn icon" title="Tastaturkürzel (?)">⌨</button>
       <button id="btn-settings" class="top-btn icon" title="Einstellungen">⚙</button>
@@ -94,6 +95,8 @@
             <dt>↑ / ↓</dt><dd>Track in Bibliothek wählen</dd>
             <dt>⇧ ← / ⇧ →</dt><dd>Gewählten Track in Deck A / B</dd>
             <dt>G / H</dt><dd>Crossfader nach links / rechts</dd>
+            <dt>M</dt><dd>Auto-Mix an / aus</dd>
+            <dt>N</dt><dd>Auto-Mix: jetzt überblenden</dd>
             <dt>Leertaste</dt><dd>Laufendes Deck Play/Pause</dd>
             <dt>⌘ F</dt><dd>Suche</dd>
             <dt>?</dt><dd>Diese Übersicht</dd>
@@ -120,7 +123,10 @@
       <label class="check"><input type="checkbox" id="set-autogain"> Auto-Gain: Lautstärke der Tracks beim Laden angleichen</label>
       <label class="check"><input type="checkbox" id="set-keylock"> Key Lock standardmäßig an</label>
       <div class="field"><span>Audio</span><div id="set-latency" class="mono"></div></div>
-      <div class="field"><span>MIDI</span><div id="set-midi"></div><button id="set-midi-clear" class="btn sm">Zuordnungen löschen</button></div>
+      <div class="field"><span>Controller</span><div id="set-controller"></div>
+        <label class="check"><input type="checkbox" id="set-grv6-invert"> DDJ-GRV6: Tempo-Fader-Richtung umkehren</label></div>
+      <div class="field"><span>MIDI</span><div id="set-midi"></div><button id="set-midi-clear" class="btn sm">Eigene Zuordnungen löschen</button></div>
+      <div class="field"><span>MIDI-Monitor</span><pre id="set-monitor" class="monitor"></pre></div>
     </div>
   </div>
 

@@ -1,5 +1,6 @@
 import { platform } from '../platform.js';
 import { decode, analyzePcm, serializeAnalysis, deserializeAnalysis } from '../analysis/analyze.js';
+import { analyzeStructure } from '../automix/structure.js';
 
 export class Library extends EventTarget {
   constructor(engine) {
@@ -25,7 +26,7 @@ export class Library extends EventTarget {
     this.playlists = data.playlists || [];
     this.settings = data.settings || {};
     // re-queue tracks that were never analysed
-    for (const t of this.tracks) if (!t.analyzed) this.enqueue(t);
+    for (const t of this.tracks) if (!t.analyzed || !t.energy) this.enqueue(t);
     this.emit('change');
   }
 
@@ -158,6 +159,7 @@ export class Library extends EventTarget {
     t.key = a.key;
     t.camelot = a.camelot;
     t.duration = a.duration;
+    try { t.energy = analyzeStructure(a).energy; } catch { /* keep old value */ }
     t.analyzed = true;
     this.queue = this.queue.filter((x) => x !== t);
     this.updateTrack(t);
