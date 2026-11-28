@@ -1,0 +1,64 @@
+name: Build native Swift app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['main', 'claude/**']
+    paths: ['native/**', '.github/workflows/build-native.yml', 'build/icon.png']
+
+permissions:
+  contents: write
+
+jobs:
+  native:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+      - name: Unit-Tests (Analyse, Player, Bibliothek)
+        working-directory: native
+        run: swift test -c release
+      - name: App bauen (Universal) + signieren + DMG
+        working-directory: native
+        run: bash build-app.sh
+      - name: Testsignale erzeugen
+        run: node scripts/make-test-audio.mjs
+      - name: Selbsttest der fertigen App
+        run: |
+          OUT="$GITHUB_WORKSPACE/selftest"
+          mkdir -p "$OUT"
+          export DJBOX_SELFTEST="$OUT"
+          export DJBOX_NATIVE_DATA="$(mktemp -d)"
+          export DJBOX_SELFTEST_TRACKS="$PWD/test-audio/Test Artist - Night Drive (124 Am).wav:$PWD/test-audio/Demo Crew - Sunrise (128 C).wav:$PWD/test-audio/Liquid Unit - Rain (174 Em).aiff"
+          set +e
+          "native/dist/DJBOX Native.app/Contents/MacOS/DJBOXNative" > "$OUT/log.txt" 2>&1 &
+          PID=$!
+          for i in $(seq 1 150); do kill -0 $PID 2>/dev/null || break; sleep 1; done
+          kill -0 $PID 2>/dev/null && { echo "timeout"; kill $PID; }
+          wait $PID; CODE=$?
+          set -e
+          grep SELFTEST "$OUT/log.txt" || tail -40 "$OUT/log.txt"
+          cat "$OUT/selftest.json" || true
+          test "$CODE" = "0"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: DJBOX-Native-macOS
+          path: |
+            native/dist/*.dmg
+            native/dist/*.zip
+            selftest/*
+          if-no-files-found: warn
+      - name: Download-Release aktualisieren
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete native-latest --yes --cleanup-tag || true
+          gh release create native-latest native/dist/*.dmg native/dist/*.zip selftest/native-screenshot.png \
+            --prerelease --target "$GITHUB_SHA" \
+            --title "DJBOX Native (Swift) – neuester Build" \
+            --notes "Native SwiftUI/AVAudioEngine-Version, Universal (Apple Silicon + Intel), macOS 14+. Nicht notarisiert – nach dem Kopieren nach /Applications einmal: xattr -cr \"/Applications/DJBOX Native.app\""
