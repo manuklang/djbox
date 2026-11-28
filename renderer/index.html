@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self' blob:; media-src 'self' blob: mediastream:; connect-src 'self' blob: data:">
+  <title>DJBOX</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header id="topbar">
+    <div class="brand"><span class="logo"><i></i><i></i></span>DJBOX</div>
+    <div class="top-center">
+      <div class="master-tempo" title="Master-Tempo"><span class="lbl">MASTER</span><span id="master-bpm">–</span><span class="lbl">BPM</span></div>
+      <div id="phase-offset" class="phase-offset idle" title="Phasenversatz B gegenüber A – Mitte = Beats deckungsgleich"><i></i></div>
+    </div>
+    <div class="top-actions">
+      <button id="btn-rec" class="top-btn rec" title="Mix aufnehmen (WAV)"><span class="dot"></span>REC <span id="rec-time"></span></button>
+      <button id="btn-midi" class="top-btn" title="MIDI-Learn: Controller zuordnen">MIDI</button>
+      <button id="btn-help" class="top-btn icon" title="Tastaturkürzel (?)">⌨</button>
+      <button id="btn-settings" class="top-btn icon" title="Einstellungen">⚙</button>
+    </div>
+  </header>
+
+  <section id="waves">
+    <div class="wave-lane" id="wave-a">
+      <canvas></canvas>
+      <div class="lane-tag">A</div>
+      <div class="grid-tools" title="Beatgrid bearbeiten">
+        <button data-grid="half" title="BPM halbieren">½</button>
+        <button data-grid="double" title="BPM verdoppeln">2×</button>
+        <button data-grid="left" title="Grid nach links (10 ms)">‹</button>
+        <button data-grid="right" title="Grid nach rechts (10 ms)">›</button>
+        <button data-grid="here" title="Beat 1 auf Abspielposition setzen">1</button>
+      </div>
+    </div>
+    <div class="wave-lane" id="wave-b">
+      <canvas></canvas>
+      <div class="lane-tag">B</div>
+      <div class="grid-tools" title="Beatgrid bearbeiten">
+        <button data-grid="half" title="BPM halbieren">½</button>
+        <button data-grid="double" title="BPM verdoppeln">2×</button>
+        <button data-grid="left" title="Grid nach links (10 ms)">‹</button>
+        <button data-grid="right" title="Grid nach rechts (10 ms)">›</button>
+        <button data-grid="here" title="Beat 1 auf Abspielposition setzen">1</button>
+      </div>
+    </div>
+    <div class="zoom-ctl">
+      <button id="zoom-out" title="Herauszoomen (⌘ + Scrollrad)">−</button>
+      <button id="zoom-in" title="Hineinzoomen (⌘ + Scrollrad)">+</button>
+    </div>
+  </section>
+
+  <main id="stage">
+    <section class="deck" id="deck-a"></section>
+    <section id="mixer"></section>
+    <section class="deck" id="deck-b"></section>
+  </main>
+
+  <section id="library"></section>
+
+  <div id="help" class="modal hidden">
+    <div class="sheet">
+      <button class="close" title="Schließen">✕</button>
+      <h2>Tastaturkürzel</h2>
+      <div class="help-cols">
+        <div>
+          <h3>Deck A</h3>
+          <dl>
+            <dt>Q</dt><dd>Cue (halten = Vorhören)</dd>
+            <dt>W</dt><dd>Play / Pause</dd>
+            <dt>E</dt><dd>Sync</dd>
+            <dt>R</dt><dd>Auto-Loop</dd>
+            <dt>A / S</dt><dd>Pitch Bend − / +</dd>
+            <dt>D / F</dt><dd>Beat Jump ◀ / ▶</dd>
+            <dt>1 – 4</dt><dd>Hot Cue A–D (⇧ löscht)</dd>
+          </dl>
+        </div>
+        <div>
+          <h3>Deck B</h3>
+          <dl>
+            <dt>U</dt><dd>Cue (halten = Vorhören)</dd>
+            <dt>I</dt><dd>Play / Pause</dd>
+            <dt>O</dt><dd>Sync</dd>
+            <dt>P</dt><dd>Auto-Loop</dd>
+            <dt>J / K</dt><dd>Pitch Bend − / +</dd>
+            <dt>L / Ö</dt><dd>Beat Jump ◀ / ▶</dd>
+            <dt>7 – 0</dt><dd>Hot Cue A–D (⇧ löscht)</dd>
+          </dl>
+        </div>
+        <div>
+          <h3>Allgemein</h3>
+          <dl>
+            <dt>↑ / ↓</dt><dd>Track in Bibliothek wählen</dd>
+            <dt>⇧ ← / ⇧ →</dt><dd>Gewählten Track in Deck A / B</dd>
+            <dt>G / H</dt><dd>Crossfader nach links / rechts</dd>
+            <dt>Leertaste</dt><dd>Laufendes Deck Play/Pause</dd>
+            <dt>⌘ F</dt><dd>Suche</dd>
+            <dt>?</dt><dd>Diese Übersicht</dd>
+          </dl>
+          <h3>Maus</h3>
+          <dl>
+            <dt>Doppelklick</dt><dd>Regler zurücksetzen</dd>
+            <dt>⇧ + Ziehen</dt><dd>Feineinstellung</dd>
+            <dt>Jog innen</dt><dd>Scratch · außen: Pitch Bend</dd>
+            <dt>Wellenform</dt><dd>Ziehen = Scrubben, ⌘+Rad = Zoom</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="settings" class="modal hidden">
+    <div class="sheet narrow">
+      <button class="close" title="Schließen">✕</button>
+      <h2>Einstellungen</h2>
+      <label class="field"><span>Master-Ausgang</span><select id="set-master"></select></label>
+      <label class="field"><span>Kopfhörer (Cue)</span><select id="set-head"></select>
+        <small>Für Vorhören ein zweites Audiogerät wählen, z. B. ein USB-Interface oder die Kopfhörerbuchse.</small></label>
+      <label class="check"><input type="checkbox" id="set-autogain"> Auto-Gain: Lautstärke der Tracks beim Laden angleichen</label>
+      <label class="check"><input type="checkbox" id="set-keylock"> Key Lock standardmäßig an</label>
+      <div class="field"><span>Audio</span><div id="set-latency" class="mono"></div></div>
+      <div class="field"><span>MIDI</span><div id="set-midi"></div><button id="set-midi-clear" class="btn sm">Zuordnungen löschen</button></div>
+    </div>
+  </div>
+
+  <div id="toasts"></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

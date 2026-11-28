@@ -1,0 +1,30 @@
+name: Build macOS app
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Analyse-Tests
+        run: node scripts/test-analysis.mjs
+      - name: Build DMG (Universal: Apple Silicon + Intel, ad-hoc signiert)
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder --mac --universal --publish never -c.mac.identity=-
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DJBOX-macOS
+          path: |
+            dist/*.dmg
+            dist/*.zip
+          if-no-files-found: error

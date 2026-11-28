@@ -1,0 +1,45 @@
+{
+  "name": "djbox",
+  "productName": "DJBOX",
+  "version": "1.0.0",
+  "description": "DJBOX – DJ-Software mit zwei Decks, Mixer, Beatgrid-Analyse, Sync, Loops, Hot Cues, FX und Aufnahme",
+  "main": "main/main.mjs",
+  "type": "module",
+  "author": "DJBOX",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "web": "node scripts/serve.mjs",
+    "test": "node scripts/test-analysis.mjs && node scripts/e2e.mjs",
+    "dist": "electron-builder --mac --universal",
+    "dist:arm64": "electron-builder --mac --arm64",
+    "dist:x64": "electron-builder --mac --x64",
+    "icon": "node scripts/make-icon.mjs"
+  },
+  "dependencies": {
+    "music-metadata": "^11.2.3"
+  },
+  "devDependencies": {
+    "electron": "^37.2.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "app.djbox.desktop",
+    "productName": "DJBOX",
+    "files": ["main/**", "renderer/**", "package.json"],
+    "directories": { "buildResources": "build", "output": "dist" },
+    "mac": {
+      "category": "public.app-category.music",
+      "target": ["dmg", "zip"],
+      "icon": "build/icon.png",
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "DJBOX benötigt Zugriff auf Audiogeräte, um Ausgabegeräte (z. B. Kopfhörer-Interface) anzuzeigen."
+      }
+    },
+    "dmg": { "title": "DJBOX" }
+  }
+}
