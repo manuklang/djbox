@@ -3,6 +3,8 @@ import path from 'node:path';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { LinkPeer, nowMicros } from './link.mjs';
+import { performance } from 'node:perf_hooks';
 import { importRekordbox, importTraktor, importSerato, findTraktorCollection, findSeratoRoots } from './importers.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -23,6 +25,8 @@ const analysisDir = () => path.join(dataDir(), 'analysis');
 const recDir = () => process.env.DJBOX_REC_DIR || path.join(app.getPath('music'), 'DJBOX Recordings');
 
 let win = null;
+let link = null;
+let linkTimer = null;
 
 function createWindow() {
   win = new BrowserWindow({
@@ -261,6 +265,25 @@ function registerIpc() {
     }
     throw new Error('Unbekannte Quelle');
   });
+  // ---------- Ableton Link ----------
+  ipcMain.handle('link-enable', async (_e, on, bpm) => {
+    if (on && !link) {
+      link = new LinkPeer({ bpm: bpm || 120 });
+      await link.start();
+      linkTimer = setInterval(() => { if (link && win && !win.isDestroyed()) win.webContents.send('link-state', link.state()); }, 33);
+    } else if (!on && link) {
+      clearInterval(linkTimer);
+      link.stop();
+      link = null;
+    }
+    return link ? link.state() : { enabled: false };
+  });
+  ipcMain.on('link-tempo', (_e, bpm) => { if (link && bpm > 0) link.setTempo(bpm); });
+  ipcMain.on('link-force-beat', (_e, beat, epochMs) => {
+    if (!link) return;
+    const host = nowMicros() + (epochMs - (performance.timeOrigin + performance.now())) * 1000;
+    link.forceBeatAt(beat, host);
+  });
   ipcMain.on('reveal', (_e, p) => { if (typeof p === 'string' && path.isAbsolute(p)) shell.showItemInFolder(p); });
 }
 
@@ -287,6 +310,7 @@ app.whenReady().then(() => {
 });
 
 app.on('window-all-closed', () => {
+  if (link) { clearInterval(linkTimer); link.stop(); link = null; }
   if (rec) {
     try { fs.writeSync(rec.fd, wavHeader(rec.bytes, rec.sampleRate), 0, 44, 0); fs.closeSync(rec.fd); } catch { /* ignore */ }
     rec = null;

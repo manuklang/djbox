@@ -128,6 +128,7 @@ export class Deck extends EventTarget {
 
   setPitch(p, fromSync = false) {
     this.pitch = Math.max(-1, Math.min(1, p));
+    if (!fromSync) this.pitchTouchedAt = performance.now();
     this.send({ type: 'tempo', value: this.tempoRatio() });
     if (!fromSync && this.syncOn && !this.isMaster) {
       // moving the pitch on a synced slave disables sync (like hardware)
@@ -158,6 +159,7 @@ export class Deck extends EventTarget {
   play() {
     if (!this.loaded) return;
     this.engine.resume();
+    if (!this.playing) this.playStartedAt = performance.now();
     this.playing = true;
     this.send({ type: 'play' });
     this.emit('state');

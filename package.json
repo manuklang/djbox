@@ -10,7 +10,7 @@
   "scripts": {
     "start": "electron .",
     "web": "node scripts/serve.mjs",
-    "test": "node scripts/test-analysis.mjs && node scripts/test-automix.mjs && node scripts/test-importers.mjs && node scripts/e2e.mjs",
+    "test": "node scripts/test-analysis.mjs && node scripts/test-automix.mjs && node scripts/test-importers.mjs && node scripts/test-link.mjs && node scripts/e2e.mjs",
     "dist": "bash scripts/build-mac.sh",
     "dist:arm64": "ARCH=arm64 bash scripts/build-mac.sh",
     "dist:x64": "ARCH=x64 bash scripts/build-mac.sh",
@@ -46,7 +46,8 @@
       "entitlements": "build/entitlements.mac.plist",
       "entitlementsInherit": "build/entitlements.mac.plist",
       "extendInfo": {
-        "NSMicrophoneUsageDescription": "DJBOX benötigt Zugriff auf Audiogeräte, um Ausgabegeräte (z. B. Kopfhörer-Interface) anzuzeigen."
+        "NSMicrophoneUsageDescription": "DJBOX benötigt Zugriff auf Audiogeräte, um Ausgabegeräte (z. B. Kopfhörer-Interface) anzuzeigen.",
+        "NSLocalNetworkUsageDescription": "DJBOX nutzt das lokale Netzwerk für Ableton Link (Tempo- und Takt-Synchronisation mit anderen Musik-Apps)."
       }
     },
     "dmg": {

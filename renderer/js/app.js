@@ -8,6 +8,7 @@ import { ZoomWaveform } from './ui/waveform.js';
 import { registry } from './ui/controls.js';
 import { Midi } from './midi.js';
 import { AutoMix, STYLE_NAMES } from './automix/automix.js';
+import { LinkSync } from './link-sync.js';
 import { camelotColor } from './ui/library-ui.js';
 import { platform, isElectron, isMac } from './platform.js';
 
@@ -72,6 +73,15 @@ class App {
 
     this.toast = toast;
     this.automix = new AutoMix(this);
+    this.link = new LinkSync(this, window.djbox || null);
+    this.link.addEventListener('change', () => this.updateLinkButton());
+    $('#btn-link').onclick = async () => {
+      try {
+        await this.link.setEnabled(!this.link.enabled);
+        toast(this.link.enabled ? 'Ableton Link aktiv – Tempo & Takt werden im Netzwerk geteilt' : 'Ableton Link aus');
+        this.library.setSetting('link', this.link.enabled);
+      } catch (e) { toast(e.message, { error: true }); }
+    };
     this.buildAutomixBar();
 
     this.bindWaveStrip();
@@ -104,6 +114,7 @@ class App {
     if (s.zoom) this.zooms.forEach((z) => z.setZoom(s.zoom));
     this.engine.autoGain = s.autoGain !== false;
     this.decks.forEach((d) => d.setKeylock(s.keylockDefault !== false));
+    if (s.link && this.link.available) this.link.setEnabled(true).catch(() => {});
     if (s.masterDevice) this.engine.setMasterDevice(s.masterDevice).catch(() => {});
     if (s.headDevice) this.engine.setHeadphoneDevice(s.headDevice).catch(() => {});
   }
@@ -280,12 +291,14 @@ class App {
   loop() {
     this.maintainSync();
     this.midi?.controller?.updateLeds();
+    this.link.tick();
+    this.updateLinkButton();
     if (!this._amT || performance.now() - this._amT > 150) { this._amT = performance.now(); this.updateAutomixBar(); }
     for (const z of this.zooms) z.draw();
     for (const u of this.deckUIs) u.frame();
     this.mixer.frame();
     const m = this.getMaster();
-    const bpmTxt = m ? m.currentBpm().toFixed(1) : '–';
+    const bpmTxt = m ? m.currentBpm().toFixed(1) : (this.link.enabled && this.link.bpm ? this.link.bpm.toFixed(1) : '–');
     if (this._mbpm !== bpmTxt) { $('#master-bpm').textContent = bpmTxt; this._mbpm = bpmTxt; }
     if (this.recStart) {
       const s = Math.floor((performance.now() - this.recStart) / 1000);
@@ -433,6 +446,20 @@ class App {
       const el = e.target.closest('[data-control]');
       if (el) { e.stopPropagation(); e.preventDefault(); this.midi.pick(el); }
     }, { capture: true });
+  }
+
+  updateLinkButton() {
+    const L = this.link;
+    const btn = $('#btn-link');
+    btn.classList.toggle('active', L.enabled);
+    btn.classList.toggle('peers', L.enabled && L.peers > 0);
+    const txt = L.enabled ? (L.peers ? String(L.peers) : '0') : '';
+    if (this._lp !== txt) { $('#link-peers').textContent = txt; this._lp = txt; btn.title = L.enabled ? `Ableton Link: ${L.peers} verbundene App${L.peers === 1 ? '' : 's'} · ${L.bpm.toFixed(2)} BPM` : 'Ableton Link: Tempo & Takt mit anderen Apps im Netzwerk teilen'; }
+    const beat = L.enabled ? Math.floor(((L.beatNow() % 4) + 4) % 4) : -1;
+    if (this._lb !== beat) {
+      btn.querySelectorAll('.link-dots i').forEach((d, i) => d.classList.toggle('on', i === beat));
+      this._lb = beat;
+    }
   }
 
   // ---------- import from other DJ apps ----------

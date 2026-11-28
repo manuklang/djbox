@@ -23,7 +23,7 @@ jobs:
       - run: npm ci
 
       - name: Analyse-Tests (BPM, Beatgrid, Tonart)
-        run: node scripts/test-analysis.mjs && node scripts/test-automix.mjs && node scripts/test-importers.mjs
+        run: node scripts/test-analysis.mjs && node scripts/test-automix.mjs && node scripts/test-importers.mjs && node scripts/test-link.mjs
 
       - name: App bauen + einheitlich signieren + DMG/ZIP
         run: bash scripts/build-mac.sh

@@ -19,4 +19,8 @@ contextBridge.exposeInMainWorld('djbox', {
   recStop: () => ipcRenderer.invoke('rec-stop'),
   reveal: (p) => ipcRenderer.send('reveal', p),
   importLibrary: (kind, opts) => ipcRenderer.invoke('import-library', kind, opts),
+  linkEnable: (on, bpm) => ipcRenderer.invoke('link-enable', on, bpm),
+  linkTempo: (bpm) => ipcRenderer.send('link-tempo', bpm),
+  linkForceBeat: (beat, epochMs) => ipcRenderer.send('link-force-beat', beat, epochMs),
+  onLinkState: (cb) => { const h = (_e, s) => cb(s); ipcRenderer.on('link-state', h); return () => ipcRenderer.removeListener('link-state', h); },
 });

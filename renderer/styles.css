@@ -408,3 +408,13 @@ body.midi-learn .learn-target { outline: 2px solid #c45bff !important; animation
 .dlg-ok.danger { background: var(--red); border-color: var(--red); color: #fff; }
 .icon-btn.add-pl { width: 20px; height: 20px; border-radius: 5px; border: 1px solid var(--line-2); color: var(--text-2); font-size: 13px; line-height: 1; display: grid; place-items: center; padding: 0; }
 .icon-btn.add-pl:hover { color: #000; background: var(--accent); border-color: var(--accent); }
+
+/* ---------- Ableton Link ---------- */
+.top-btn.link { gap: 7px; }
+.link-dots { display: inline-flex; gap: 2px; }
+.link-dots i { width: 4px; height: 10px; border-radius: 1px; background: #2a3142; }
+.top-btn.link.active { border-color: #ffb02e; background: #3a2a10; color: #fff; }
+.top-btn.link.active .link-dots i.on { background: #ffb02e; box-shadow: 0 0 6px #ffb02e; }
+.top-btn.link.active .link-dots i:first-child.on { background: #fff; box-shadow: 0 0 6px #fff; }
+#link-peers { font-family: var(--mono); font-weight: 600; min-width: 8px; }
+.top-btn.link.peers #link-peers { color: #ffb02e; }

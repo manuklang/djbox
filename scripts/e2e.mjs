@@ -289,6 +289,51 @@ console.log('echo after', echoAfter);
 check(echoAfter.playing && Math.abs(echoAfter.bpm - 174) < 0.5 && !echoAfter.outFx, 'after echo-out: 174 BPM track plays at native tempo, FX reset');
 await page.evaluate(() => window.__djbox.toggleAutomix());
 
+// ---------- Ableton Link: an external peer (like Ableton Live) in another process ----------
+const { LinkPeer } = await import('../main/link.mjs');
+const ext = new LinkPeer({ bpm: 126 });
+await ext.start();
+ext.forceBeatAt(0);
+await sleep(1500); // the external session is older -> DJBOX joins it
+await page.evaluate(async () => {
+  const app = window.__djbox;
+  if (app.automix.enabled) app.automix.stop();
+  app.decks.forEach((d) => { d.pause(); d.syncOn = false; d.setBend(0); });
+  const t = app.library.tracks.find((x) => x.title.includes('Night Drive'));
+  await app.loadTrack(t, 0);
+  const d = app.decks[0];
+  d.setPitch(0, true);
+  app.setMaster(d);
+  d.seekSeconds(d.analysis.firstBeat + 0.37);
+  d.play();
+});
+await page.click('#btn-link');
+await page.waitForFunction(() => window.__djbox.link.enabled && window.__djbox.link.peers >= 1, null, { timeout: 8000 });
+await sleep(2500);
+const lk = await page.evaluate(() => {
+  const app = window.__djbox, d = app.decks[0], L = app.link;
+  const ctx = app.engine.ctx;
+  const lat = (ctx.baseLatency || 0) + (ctx.outputLatency || 0);
+  const deckBeat = d.beatIndexAt(d.position() - lat * d.tempoRatio());
+  const err = ((((L.beatNow() - deckBeat) % 4) + 6) % 4) - 2;
+  return { bpm: d.currentBpm(), linkBpm: L.bpm, peers: L.peers, err, ui: document.querySelector('#link-peers').textContent };
+});
+console.log('link', lk, 'ext peers', ext.numPeers());
+check(lk.peers === 1 && ext.numPeers() === 1 && lk.ui === '1', 'Link: DJBOX and external peer connected (UI shows 1)');
+check(Math.abs(lk.bpm - 126) < 0.01, `Link: master deck follows session tempo (${lk.bpm.toFixed(2)} BPM)`);
+check(Math.abs(lk.err) < 0.05, `Link: master deck locked to the session bar phase (${(lk.err * 60000 / 126).toFixed(1)} ms)`);
+ext.setTempo(125);
+await page.waitForFunction(() => Math.abs(window.__djbox.decks[0].currentBpm() - 125) < 0.01, null, { timeout: 4000 }).then(() => check(true, 'Link: tempo change of the external app followed'), () => check(false, 'Link: tempo change of the external app followed'));
+await page.evaluate(() => { const d = window.__djbox.decks[0]; d.setPitch(d.pitch + 0.2); });
+const pushed = await page.evaluate(() => window.__djbox.decks[0].currentBpm());
+let extOk = false;
+for (let i = 0; i < 100 && !extOk; i++) { await sleep(30); extOk = Math.abs(ext.bpm - pushed) < 0.01; }
+check(extOk, `Link: DJ pitch change sent to the session (${ext.bpm.toFixed(2)} vs ${pushed.toFixed(2)})`);
+await page.click('#btn-link');
+await sleep(600);
+check(ext.numPeers() === 0, 'Link: disabling leaves the session');
+ext.stop();
+
 // ---------- library import: Rekordbox / Traktor / Serato ----------
 const { makeFixtures } = await import('./make-import-fixtures.mjs');
 const fxp = makeFixtures(path.join(tmp, 'fixtures'));

@@ -48,6 +48,18 @@ Alternativ baut der GitHub-Workflow **„Build macOS app“** (Actions → *Run 
 
 Eine Übersicht aller Tastaturkürzel gibt es mit **?** oder dem ⌨-Symbol.
 
+## Ableton Link
+
+**LINK** oben rechts verbindet DJBOX mit allen Link-fähigen Apps im selben Netzwerk (Ableton Live, Traktor, Rekordbox, Serato, Bitwig, Reason, iOS-Apps …):
+
+- Das **Master-Deck folgt Tempo und Takt** der Session (Quantum 4 – die Eins liegt auf der Eins), Synced-Decks folgen dem Master.
+- **Pitch-Änderungen am Master-Deck** gehen an alle anderen Apps.
+- Ist DJBOX allein in der Session, gibt das laufende Master-Deck Tempo und Takt vor – später dazukommende Apps rasten darauf ein.
+- Beim Einstieg in eine laufende Session springt das Deck einmal auf den Takt, danach wird per sanftem Pitch-Bend nachgeregelt.
+- Die Zahl im Button zeigt die verbundenen Apps, die vier Segmente den Link-Takt.
+
+DJBOX implementiert das Link-Netzwerkprotokoll direkt (UDP-Multicast-Discovery, Uhrabgleich per Ping/Pong, Session- und Timeline-Logik nach der offiziellen Referenz-Implementierung) – ohne native Zusatzbibliothek. Beim ersten Einschalten fragt macOS ggf., ob DJBOX Geräte im lokalen Netzwerk finden darf: bitte erlauben.
+
 ## Bibliothek aus Rekordbox, Serato oder Traktor übernehmen
 
 In der Seitenleiste unter **Import aus** (oder Menü *Ablage*):
@@ -143,6 +155,7 @@ scripts/     Tests, Testsignale, Icon, Browser-Server
 node scripts/test-analysis.mjs   # BPM-, Beatgrid- und Tonart-Erkennung an Testsignalen
 node scripts/test-automix.mjs    # Strukturerkennung + Auto-Mix-Planung
 node scripts/test-importers.mjs  # Rekordbox-/Traktor-/Serato-Importer
+node scripts/test-link.mjs       # Ableton-Link-Protokoll (optional: LINKHUT=… gegen Abletons Referenz-Peer)
 node scripts/e2e.mjs             # startet die echte App und testet Import, Play, Sync, Loops, Aufnahme
 ```
 
