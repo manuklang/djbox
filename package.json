@@ -11,9 +11,9 @@
     "start": "electron .",
     "web": "node scripts/serve.mjs",
     "test": "node scripts/test-analysis.mjs && node scripts/e2e.mjs",
-    "dist": "electron-builder --mac --universal",
-    "dist:arm64": "electron-builder --mac --arm64",
-    "dist:x64": "electron-builder --mac --x64",
+    "dist": "bash scripts/build-mac.sh",
+    "dist:arm64": "ARCH=arm64 bash scripts/build-mac.sh",
+    "dist:x64": "ARCH=x64 bash scripts/build-mac.sh",
     "icon": "node scripts/make-icon.mjs"
   },
   "dependencies": {
@@ -39,12 +39,10 @@
     "mac": {
       "category": "public.app-category.music",
       "target": [
-        "dmg",
-        "zip"
+        "dir"
       ],
       "icon": "build/icon.png",
-      "hardenedRuntime": true,
-      "gatekeeperAssess": false,
+      "hardenedRuntime": false,
       "entitlements": "build/entitlements.mac.plist",
       "entitlementsInherit": "build/entitlements.mac.plist",
       "extendInfo": {

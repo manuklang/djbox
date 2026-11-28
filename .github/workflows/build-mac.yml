@@ -25,26 +25,36 @@ jobs:
       - name: Analyse-Tests (BPM, Beatgrid, Tonart)
         run: node scripts/test-analysis.mjs
 
-      - name: App bauen (Universal – Apple Silicon + Intel, ad-hoc signiert)
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: npx electron-builder --mac --universal --publish never -c.mac.identity=-
+      - name: App bauen + einheitlich signieren + DMG/ZIP
+        run: bash scripts/build-mac.sh
 
-      - name: Bundle prüfen
+      - name: Wie ein Nutzer installieren (DMG → /Applications, mit Quarantäne-Flag)
         run: |
-          APP="dist/mac-universal/DJBOX.app"
-          ls -la dist
-          codesign --verify --deep --strict --verbose=2 "$APP"
-          codesign -dv "$APP" 2>&1 | head -20
-          lipo -info "$APP/Contents/MacOS/DJBOX"
-          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist"
-          hdiutil verify dist/*.dmg
+          MNT=$(mktemp -d)
+          hdiutil attach dist/*.dmg -nobrowse -mountpoint "$MNT"
+          rm -rf /Applications/DJBOX.app
+          cp -R "$MNT/DJBOX.app" /Applications/
+          hdiutil detach "$MNT"
+          # Download-Quarantäne simulieren und – wie die Nutzeranleitung – wieder entfernen
+          xattr -w com.apple.quarantine "0083;$(printf %x $(date +%s));Safari;" /Applications/DJBOX.app
+          xattr -cr /Applications/DJBOX.app
+          codesign --verify --deep --strict /Applications/DJBOX.app
+          # Startet die App normal über LaunchServices und prüft, dass sie läuft (kein dyld-Abbruch)
+          open -a /Applications/DJBOX.app
+          sleep 8
+          pgrep -x DJBOX
+          osascript -e 'quit app "DJBOX"' || pkill -x DJBOX || true
+          sleep 2
 
-      - name: Fertige App end-to-end testen
+      - name: Installierte App end-to-end testen
         env:
-          DJBOX_APP: ${{ github.workspace }}/dist/mac-universal/DJBOX.app/Contents/MacOS/DJBOX
+          DJBOX_APP: /Applications/DJBOX.app/Contents/MacOS/DJBOX
           SHOTS: ${{ github.workspace }}/shots
         run: node scripts/e2e.mjs
+
+      - name: Absturzberichte anzeigen (falls vorhanden)
+        if: always()
+        run: ls -la ~/Library/Logs/DiagnosticReports/ 2>/dev/null | grep -i djbox && head -60 ~/Library/Logs/DiagnosticReports/DJBOX* || echo "keine Absturzberichte"
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -57,7 +67,6 @@ jobs:
           if-no-files-found: warn
 
       - name: Download-Release aktualisieren
-        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -65,4 +74,4 @@ jobs:
           gh release create mac-latest dist/*.dmg dist/*.zip \
             --prerelease --target "$GITHUB_SHA" \
             --title "DJBOX für macOS (neuester Build)" \
-            --notes "Universal-Build (Apple Silicon + Intel) aus Commit ${GITHUB_SHA::7}. Nicht notarisiert: beim ersten Start Rechtsklick → Öffnen bzw. Systemeinstellungen → Datenschutz & Sicherheit → Trotzdem öffnen."
+            --notes "Universal-Build (Apple Silicon + Intel) aus Commit ${GITHUB_SHA::7}. Nicht notarisiert – nach dem Kopieren nach /Applications einmal im Terminal: xattr -cr /Applications/DJBOX.app"
