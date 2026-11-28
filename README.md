@@ -4,7 +4,11 @@ Eine DJ-Software für den Mac – zwei Decks, Mixer, automatische Beatgrid- und 
 
 ![DJBOX](docs/playing.png)
 
-## Starten auf dem Mac
+## Download
+
+Fertige App (Universal: Apple Silicon + Intel): **[DJBOX für macOS – neuester Build](https://github.com/manuklang/djbox/releases/tag/mac-latest)** → `DJBOX-1.0.0-universal.dmg` laden, öffnen, DJBOX in den Programme-Ordner ziehen. Jeder Push baut und testet die App automatisch neu.
+
+## Aus dem Quellcode starten
 
 Voraussetzung: [Node.js](https://nodejs.org) 20 oder neuer (z. B. `brew install node`).
 
