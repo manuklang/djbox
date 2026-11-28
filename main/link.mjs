@@ -113,11 +113,13 @@ export class LinkPeer extends EventEmitter {
 
   // ---------- networking ----------
   interfaces() {
+    // Like the reference implementation: every running IPv4 interface, including
+    // loopback – that is how Link apps on the same computer find each other.
     const out = [];
     for (const [name, addrs] of Object.entries(os.networkInterfaces())) {
-      for (const a of addrs || []) if (a.family === 'IPv4' && !a.internal) out.push({ name, address: a.address });
+      for (const a of addrs || []) if (a.family === 'IPv4') out.push({ name, address: a.address, loopback: !!a.internal });
     }
-    if (!out.length) out.push({ name: 'lo', address: '127.0.0.1' }); // offline: at least local apps
+    if (!out.some((i) => i.loopback)) out.push({ name: 'lo', address: '127.0.0.1', loopback: true });
     return out;
   }
 
@@ -204,7 +206,8 @@ export class LinkPeer extends EventEmitter {
   gatewayFor(address) {
     // pick the interface on the same /24, else the first one
     const pre = address.split('.').slice(0, 3).join('.');
-    return this.gateways.find((g) => g.iface.startsWith(pre + '.')) || this.gateways[0];
+    if (address.startsWith('127.')) return this.gateways.find((g) => g.iface.startsWith('127.')) || this.gateways[0];
+    return this.gateways.find((g) => g.iface.startsWith(pre + '.')) || this.gateways.find((g) => !g.iface.startsWith('127.')) || this.gateways[0];
   }
 
   onDiscovery(msg, rinfo, gwHint) {
