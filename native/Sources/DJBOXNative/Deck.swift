@@ -89,7 +89,9 @@ final class Deck: ObservableObject, Identifiable {
     var peakL: Float = 0
     var peakR: Float = 0
 
-    var length: Int { core.length }
+    /// Length of the loaded track in samples. Taken from the last load command (the audio thread applies
+    /// commands asynchronously, so `core.length` can still be 0 or the previous track right after a load).
+    var length: Int { pendingLength }
     var loaded: Bool { track != nil && length > 0 }
     var duration: Double { Double(length) / sampleRate }
 
@@ -271,13 +273,14 @@ final class Deck: ObservableObject, Identifiable {
     func unload() {
         pause()
         core.send(.unload)
+        pendingLength = 0
         track = nil
         analysis = nil
     }
 
     /// Estimated play position in seconds, interpolated between audio callbacks.
     func position() -> Double {
-        let len = length > 0 ? length : pendingLength
+        let len = length
         guard len > 0 else { return 0 }
         let dt = max(0, min(0.1, hostSeconds(mach_absolute_time()) - hostSeconds(core.reportedHostTime)))
         var p = core.reportedPos + (core.reportedHostTime == 0 ? 0 : dt * core.reportedRate * sampleRate)

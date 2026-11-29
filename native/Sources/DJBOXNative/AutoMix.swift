@@ -140,6 +140,7 @@ final class AutoMix: ObservableObject {
         guard enabled, !busy, let c = cur else { return }
         let nd = app.decks.first { $0 !== c }!
         guard let t = pickNext(ref: c, exclude: exclude) else {
+            NSLog("AUTOMIX no candidate")
             plan = nil; next = nil
             app.showToast("Auto-Mix: keine weiteren passenden Tracks – läuft aus")
             return
@@ -150,6 +151,7 @@ final class AutoMix: ObservableObject {
         app.loadTrack(t, deck: nd.index) { [weak self] ok in
             guard let self else { return }
             self.busy = false
+            NSLog("AUTOMIX loaded \(t.title) ok=\(ok) loaded=\(nd.loaded) enabled=\(self.enabled)")
             guard self.enabled, ok, nd.loaded, nd.track?.id == t.id, let cur = self.cur, cur.analysis != nil, nd.analysis != nil else { return }
             self.next = nd
             self.makePlan(cur, nd)
@@ -163,6 +165,7 @@ final class AutoMix: ObservableObject {
         sOut = so; sIn = si
         plan = MixPlan.make(out: so, in: si, outBpm: c.currentBpm(), inBpm: n.bpm(), outKey: ao.camelot, inKey: ai.camelot, maxBars: maxBars)
         setOutPoint(plan!.outBar)
+        if let p = plan { NSLog("AUTOMIX plan \(p.style.rawValue) bars=\(p.bars) swap=\(p.swap) in=\(p.inBar) out=\(p.outBar) introIn=\(si.introEnd) outroOut=\(so.outroStart)/\(so.nBars)") }
     }
 
     private func setOutPoint(_ bar: Int) {
