@@ -139,6 +139,7 @@ struct AutoMixBar: View {
                 HStack(spacing: 4) { Image(systemName: "wand.and.stars"); Text("AUTO-MIX") }
             }
             .buttonStyle(DJButtonStyle(active: automix.enabled, color: Theme.purple, textOnActive: .white, fill: false))
+            .fixedSize()
             Picker("", selection: $automix.mode) {
                 ForEach(AutoMix.Mode.allCases) { Text($0.rawValue).tag($0) }
             }
@@ -151,9 +152,9 @@ struct AutoMixBar: View {
                         Text([automix.nextTitle.map { "Nächster: \($0)" }, automix.planInfo].compactMap { $0 }.joined(separator: " · "))
                             .font(.system(size: 9)).foregroundStyle(Theme.text3).lineLimit(1)
                     }
-                    .frame(width: 210, alignment: .leading)
+                    .frame(width: 190, alignment: .leading)
                 }
-                Button("MIX JETZT") { automix.mixNow() }.buttonStyle(DJButtonStyle(fill: false))
+                Button("MIX JETZT") { automix.mixNow() }.buttonStyle(DJButtonStyle(fill: false)).fixedSize()
                     .disabled(automix.state != .waiting)
                 Button { automix.skipNext() } label: { Image(systemName: "forward.end") }
                     .buttonStyle(DJButtonStyle(fill: false)).help("Anderen nächsten Track wählen")

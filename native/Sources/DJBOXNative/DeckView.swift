@@ -143,11 +143,11 @@ struct DeckView: View {
                 ForEach(0..<8) { i in pad(i) }
             }
             HStack(spacing: 4) {
-                Button("½") { deck.resizeLoop(0.5) }
+                Button { deck.resizeLoop(0.5) } label: { Text("½").fixedSize() }
                 Button(loopLabel) { deck.autoLoop() }.buttonStyle(DJButtonStyle(active: deck.loop.on, color: Theme.green))
                 Button("2×") { deck.resizeLoop(2) }
                 Button("IN") { deck.loopIn() }.help("Loop In")
-                Button { deck.loopOut() } label: { Text("OUT").font(.system(size: 9, weight: .bold)) }.help("Loop Out")
+                Button { deck.loopOut() } label: { Text("OUT").font(.system(size: 9, weight: .bold)).fixedSize() }.help("Loop Out")
                 Button { deck.reloop() } label: { Image(systemName: deck.loop.on ? "xmark" : "repeat").font(.system(size: 9, weight: .bold)) }
                     .buttonStyle(DJButtonStyle(active: deck.loop.on, color: Theme.green)).help(deck.loop.on ? "Loop verlassen" : "Reloop")
             }.buttonStyle(DJButtonStyle())
