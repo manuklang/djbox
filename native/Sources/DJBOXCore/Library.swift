@@ -86,13 +86,17 @@ public struct Track: Codable, Identifiable, Equatable, Hashable {
 
     /// "Artist - Title.mp3" → (artist, title)
     public static func metaFromFileName(_ name: String) -> (artist: String, title: String) {
-        let base = ((name as NSString).deletingPathExtension).replacingOccurrences(of: "_", with: " ")
-        let separators = [" - ", " – "]
-        for sep in separators {
+        var base = ((name as NSString).deletingPathExtension).replacingOccurrences(of: "_", with: " ")
+            .trimmingCharacters(in: .whitespaces)
+        // drop a leading track number ("03 - ", "12. ") if an "Artist - Title" part follows
+        if let m = base.range(of: #"^\d{1,3}[.\s-]+"#, options: .regularExpression) {
+            let rest = String(base[m.upperBound...])
+            if rest.contains(" - ") || rest.contains(" – ") { base = rest }
+        }
+        for sep in [" - ", " – "] {
             if let r = base.range(of: sep) {
-                var artist = String(base[..<r.lowerBound]).trimmingCharacters(in: .whitespaces)
-                if let m = artist.range(of: #"^\d{1,3}[.\s-]+"#, options: .regularExpression) { artist.removeSubrange(m) }
-                return (artist, String(base[r.upperBound...]).trimmingCharacters(in: .whitespaces))
+                return (String(base[..<r.lowerBound]).trimmingCharacters(in: .whitespaces),
+                        String(base[r.upperBound...]).trimmingCharacters(in: .whitespaces))
             }
         }
         return ("", base.trimmingCharacters(in: .whitespaces))
