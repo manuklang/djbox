@@ -130,8 +130,9 @@ struct DeckView: View {
                 ForEach(0..<3, id: \.self) { i in
                     Button(["HOT CUE", "LOOP", "JUMP"][i]) { padMode = i }
                         .buttonStyle(.plain)
-                        .font(.system(size: 9, weight: .heavy))
-                        .padding(.horizontal, 7).frame(height: 20)
+                        .font(.system(size: 8, weight: .heavy))
+                        .lineLimit(1).fixedSize()
+                        .padding(.horizontal, 6).frame(height: 18)
                         .foregroundStyle(padMode == i ? Theme.text : Theme.text3)
                         .background(Capsule().fill(padMode == i ? Theme.panel3 : .clear))
                         .overlay(Capsule().stroke(Theme.line2))
@@ -194,7 +195,7 @@ struct DeckView: View {
         } label: {
             VStack(spacing: 1) {
                 Text(title).font(.system(size: 12, weight: .heavy))
-                if !sub.isEmpty { Text(sub).font(.system(size: 9, design: .monospaced)) }
+                if !sub.isEmpty { Text(sub).font(.system(size: 8, design: .monospaced)).lineLimit(1).minimumScaleFactor(0.7) }
             }
             .foregroundStyle(on ? .black : (color ?? Theme.text3))
             .frame(maxWidth: .infinity, minHeight: 34)
@@ -230,14 +231,14 @@ struct DeckView: View {
                 ForEach(FxType.allCases) { Text($0.rawValue).tag($0) }
             }.labelsHidden().frame(width: 100)
             Button("◀") { let b: [Double] = [0.125, 0.25, 0.5, 0.75, 1, 2, 4]; deck.fxBeats = b[max(0, (b.firstIndex(of: deck.fxBeats) ?? 2) - 1)] }
-                .buttonStyle(DJButtonStyle())
+                .buttonStyle(DJButtonStyle(fill: false))
             Text(deck.fxBeats >= 1 ? String(Int(deck.fxBeats)) : "1/\(Int((1 / deck.fxBeats).rounded()))")
                 .font(.system(size: 11, weight: .semibold, design: .monospaced)).frame(width: 32)
             Button("▶") { let b: [Double] = [0.125, 0.25, 0.5, 0.75, 1, 2, 4]; deck.fxBeats = b[min(b.count - 1, (b.firstIndex(of: deck.fxBeats) ?? 2) + 1)] }
-                .buttonStyle(DJButtonStyle())
+                .buttonStyle(DJButtonStyle(fill: false))
             Spacer()
             Knob(value: $deck.fxAmount, defaultValue: 0.5, color: accent, size: 28)
-            Button("ON") { deck.fxOn.toggle() }.buttonStyle(DJButtonStyle(active: deck.fxOn, color: Color(hex: "ff5bd1")))
+            Button("ON") { deck.fxOn.toggle() }.buttonStyle(DJButtonStyle(active: deck.fxOn, color: Color(hex: "ff5bd1"), fill: false))
         }
         .padding(.top, 6)
         .overlay(Rectangle().fill(Theme.line).frame(height: 1), alignment: .top)

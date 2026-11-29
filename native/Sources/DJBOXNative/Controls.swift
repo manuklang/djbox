@@ -140,11 +140,14 @@ struct DJButtonStyle: ButtonStyle {
     var active = false
     var color: Color = Theme.deckColors[0]
     var textOnActive: Color = .black
+    var fill = true
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 10, weight: .bold))
-            .padding(.horizontal, 6)
-            .frame(minHeight: 22)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .padding(.horizontal, 4)
+            .frame(maxWidth: fill ? .infinity : nil, minHeight: 22)
             .foregroundStyle(active ? textOnActive : Theme.text2)
             .background(RoundedRectangle(cornerRadius: 5).fill(active ? color : Theme.panel2))
             .overlay(RoundedRectangle(cornerRadius: 5).stroke(active ? color : Theme.line2))

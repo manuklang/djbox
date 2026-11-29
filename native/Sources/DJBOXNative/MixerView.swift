@@ -5,21 +5,27 @@ struct ChannelStrip: View {
     var accent: Color { Theme.deckColors[deck.index] }
 
     var body: some View {
-        VStack(spacing: 10) {
-            HStack {
-                Text(deck.name).font(.system(size: 10, weight: .black)).foregroundStyle(accent)
-                Spacer()
+        VStack(spacing: 6) {
+            Grid(horizontalSpacing: 8, verticalSpacing: 12) {
+                GridRow {
+                    Text(deck.name).font(.system(size: 11, weight: .black)).foregroundStyle(accent)
+                    Knob(value: $deck.trim, bipolar: true, color: Theme.text2, label: "TRIM", size: 30)
+                }
+                GridRow {
+                    Knob(value: $deck.high, bipolar: true, color: accent, label: "HI", size: 30)
+                    Knob(value: $deck.mid, bipolar: true, color: accent, label: "MID", size: 30)
+                }
+                GridRow {
+                    Knob(value: $deck.low, bipolar: true, color: accent, label: "LOW", size: 30)
+                    Knob(value: $deck.filter, range: -1...1, defaultValue: 0, bipolar: true, color: Theme.purple, label: "FILTER", size: 30)
+                }
             }
-            Knob(value: $deck.trim, bipolar: true, color: Theme.text2, label: "TRIM")
-            Knob(value: $deck.high, bipolar: true, color: accent, label: "HI")
-            Knob(value: $deck.mid, bipolar: true, color: accent, label: "MID")
-            Knob(value: $deck.low, bipolar: true, color: accent, label: "LOW")
-            Knob(value: $deck.filter, range: -1...1, defaultValue: 0, bipolar: true, color: Theme.purple, label: "FILTER")
+            .padding(.top, 2)
             HStack(spacing: 6) {
                 Meter(peak: { (deck.peakL, deck.peakR) }).frame(width: 10)
                 Fader(value: $deck.fader, defaultValue: 1, color: accent).frame(width: 30)
             }
-            .frame(minHeight: 90, maxHeight: .infinity)
+            .frame(minHeight: 60, maxHeight: .infinity)
         }
         .padding(6)
         .background(RoundedRectangle(cornerRadius: 6).fill(Theme.panel2))
@@ -59,7 +65,9 @@ struct MixerView: View {
             .pickerStyle(.segmented).labelsHidden().controlSize(.small)
         }
         .padding(8)
+        .frame(maxHeight: .infinity)
         .background(RoundedRectangle(cornerRadius: 10).fill(Theme.panel))
+        .clipShape(RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.line))
     }
 }

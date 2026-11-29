@@ -15,7 +15,8 @@ struct ContentView: View {
                 DeckView(deck: model.decks[1])
             }
             .padding(6)
-            .frame(height: 350)
+            .frame(height: 360)
+            .clipped()
             LibraryPane()
                 .frame(minHeight: 160)
         }
@@ -55,7 +56,7 @@ struct ContentView: View {
                 Button("−") { model.zoom = max(25, model.zoom / 1.25) }
                 Button("+") { model.zoom = min(600, model.zoom * 1.25) }
             }
-            .buttonStyle(DJButtonStyle()).padding(.trailing, 8)
+            .buttonStyle(DJButtonStyle(fill: false)).frame(width: 26).padding(.trailing, 8)
         }
     }
 
@@ -101,7 +102,7 @@ struct TopBar: View {
                     Text("REC")
                 }
             }
-            .buttonStyle(DJButtonStyle(active: model.recording, color: Theme.red, textOnActive: .white))
+            .buttonStyle(DJButtonStyle(active: model.recording, color: Theme.red, textOnActive: .white, fill: false))
         }
         .padding(.leading, 78).padding(.trailing, 12)
         .frame(height: 40)

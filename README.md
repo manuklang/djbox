@@ -14,6 +14,19 @@ xattr -cr /Applications/DJBOX.app
 
 (Die App ist nicht von Apple notarisiert; der Befehl entfernt die Download-Quarantäne.) Jeder Push baut und testet die App automatisch neu.
 
+## DJBOX Native (Swift-Version)
+
+Zusätzlich gibt es eine **native macOS-App in Swift** (SwiftUI + AVAudioEngine) im Ordner [`native/`](native):
+**[Download: DJBOX Native – neuester Build](https://github.com/manuklang/djbox/releases/tag/native-latest)** (Universal, macOS 14+).
+
+- Eigene Audio-Engine auf `AVAudioEngine`: Echtzeit-Player mit Loops und Scratch, Key Lock über Apples Time-Pitch, 3-Band-EQ mit Kill, Filter, Echo/Reverb, Peak-Limiter, WAV-Aufnahme
+- Gleiche Analyse (BPM, Beatgrid, Tonart, Wellenform) und **gleiches Bibliotheksformat** wie die Electron-App – „Bibliothek aus DJBOX übernehmen“ holt Tracks, Analysen, Hot Cues und Playlists
+- Zwei Decks mit Wellenformen, Jog-Wheels, Hot Cues, Loops, Beat Jump, Sync, Tastaturkürzeln; Bibliothek mit Suche, Sortierung und Playlists
+- Liest alle Formate von macOS direkt (inkl. AIFF und ALAC)
+- Noch nicht in der Swift-Version: Auto-Mix, DDJ-GRV6-Mapping, Ableton Link, Rekordbox/Serato/Traktor-Import – die gibt es in der Electron-Version
+
+Bauen: `cd native && swift test && bash build-app.sh` (Xcode 16+). Der Workflow „Build native Swift app“ testet jede Änderung inklusive Selbsttest der fertigen App auf einem Mac.
+
 ## Aus dem Quellcode starten
 
 Voraussetzung: [Node.js](https://nodejs.org) 20 oder neuer (z. B. `brew install node`).
