@@ -265,10 +265,12 @@ final class Deck: ObservableObject, Identifiable {
         // the load command clears the core asynchronously; seek after it
         core.send(.seek(cuePoint * sampleRate))
         pendingLength = left.count
+        loadPosition = cuePoint
         applyTempo()
     }
 
     private var pendingLength = 0
+    private var loadPosition: Double = 0
 
     func unload() {
         pause()
@@ -282,6 +284,7 @@ final class Deck: ObservableObject, Identifiable {
     func position() -> Double {
         let len = length
         guard len > 0 else { return 0 }
+        if core.length != len { return loadPosition }      // load not applied by the audio thread yet
         let dt = max(0, min(0.1, hostSeconds(mach_absolute_time()) - hostSeconds(core.reportedHostTime)))
         var p = core.reportedPos + (core.reportedHostTime == 0 ? 0 : dt * core.reportedRate * sampleRate)
         if loop.on && core.reportedRate > 0 && loop.end > loop.start && p >= loop.end {
