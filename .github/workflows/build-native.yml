@@ -61,7 +61,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete native-latest --yes --cleanup-tag || true
-          gh release create native-latest native/dist/*.dmg native/dist/*.zip selftest/native-screenshot.png \
+          gh release create native-latest native/dist/*.dmg native/dist/*.zip selftest/*.png \
             --prerelease --target "$GITHUB_SHA" \
             --title "DJBOX Native (Swift) – neuester Build" \
             --notes "Native SwiftUI/AVAudioEngine-Version, Universal (Apple Silicon + Intel), macOS 14+. Nicht notarisiert – nach dem Kopieren nach /Applications einmal: xattr -cr \"/Applications/DJBOX Native.app\""
