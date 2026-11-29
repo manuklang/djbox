@@ -1,0 +1,20 @@
+# Changelog
+
+## 1.1.0
+
+### DJBOX (Electron)
+- MIDI-Mapping für den AlphaTheta **DDJ-GRV6** (14-Bit-Mixer, Soft Takeover, Jog, Pads, Beat FX, LEDs)
+- **Auto-Mix** mit Struktur-Analyse (Intro/Outro, Energie), Track-Auswahl nach Tonart/Tempo/Energie und drei Übergängen: Bass-Swap-Blend, Filter-Blend, Echo-Out
+- **Bibliotheks-Import** aus Rekordbox (XML), Traktor (collection.nml) und Serato (database V2, Crates, Cue-Punkte)
+- **Ableton Link** (eigene Implementierung des Link-Protokolls)
+- Fix: „Neue Playlist“ funktioniert in der App (eigener Dialog statt `prompt()`)
+- Fix: Absturz beim Start auf macOS (dyld „different Team IDs“) durch vollständige Ad-hoc-Signierung
+
+### DJBOX Native (Swift) – neu
+- Native macOS-App mit SwiftUI und AVAudioEngine (Universal, macOS 14+), gleiches Bibliotheksformat wie die Electron-Version
+- Zwei Decks mit Key Lock, EQ/Filter/FX, Hot Cues, Loops, Beat Jump, Sync, Aufnahme
+- Auto-Mix, DDJ-GRV6-Mapping über CoreMIDI, Ableton Link, Rekordbox/Traktor/Serato-Import
+- **MIDI-Learn** für jeden Controller (79 Funktionen, Encoder- und Pitch-Bend-Erkennung, MIDI-Monitor)
+
+## 1.0.0
+- Erste Version: zwei Decks, Mixer, Bibliothek mit Analyse (BPM, Beatgrid, Tonart, Wellenform), Playlists, Sync, Effekte, Aufnahme

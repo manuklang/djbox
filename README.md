@@ -6,7 +6,7 @@ Eine DJ-Software für den Mac – zwei Decks, Mixer, automatische Beatgrid- und 
 
 ## Download
 
-Fertige App (Universal: Apple Silicon + Intel): **[DJBOX für macOS – neuester Build](https://github.com/manuklang/djbox/releases/tag/mac-latest)** → `DJBOX-1.0.0-universal.dmg` laden, öffnen, DJBOX in den Programme-Ordner ziehen und **einmalig** im Terminal ausführen:
+Fertige App (Universal: Apple Silicon + Intel): **[DJBOX für macOS – neuester Build](https://github.com/manuklang/djbox/releases/tag/mac-latest)** → `DJBOX-1.1.0-universal.dmg` laden, öffnen, DJBOX in den Programme-Ordner ziehen und **einmalig** im Terminal ausführen:
 
 ```bash
 xattr -cr /Applications/DJBOX.app
@@ -44,7 +44,7 @@ npm start
 ### Als echte App (`DJBOX.app` / `.dmg`) bauen
 
 ```bash
-npm run dist          # Universal (Apple Silicon + Intel) → dist/DJBOX-1.0.0-universal.dmg
+npm run dist          # Universal (Apple Silicon + Intel) → dist/DJBOX-1.1.0-universal.dmg
 npm run dist:arm64    # nur Apple Silicon (schneller)
 ```
 

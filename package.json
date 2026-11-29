@@ -1,7 +1,7 @@
 {
   "name": "djbox",
   "productName": "DJBOX",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "DJBOX – DJ-Software mit zwei Decks, Mixer, Beatgrid-Analyse, Sync, Loops, Hot Cues, FX und Aufnahme",
   "main": "main/main.mjs",
   "type": "module",

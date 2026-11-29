@@ -2,7 +2,7 @@
 # Builds "DJBOX Native.app" (Universal: Apple Silicon + Intel), ad-hoc signed, plus DMG and ZIP.
 set -euo pipefail
 cd "$(dirname "$0")"
-VERSION="1.0.0"
+VERSION="1.1.0"
 APP="dist/DJBOX Native.app"
 
 swift build -c release --arch arm64 --arch x86_64
