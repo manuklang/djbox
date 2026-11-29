@@ -66,6 +66,11 @@ struct ZoomWaveform: View {
                      with: .color(deck.loop.on ? Theme.green.opacity(0.16) : .white.opacity(0.05)))
         }
 
+        if let m = deck.autoMark {
+            ctx.fill(Path(CGRect(x: x(m.from), y: 0, width: max(1, x(m.to) - x(m.from)), height: H)), with: .color(Theme.purple.opacity(0.13)))
+            ctx.fill(Path(CGRect(x: x(m.swap) - 1, y: 0, width: 2, height: H)), with: .color(Theme.purple.opacity(0.9)))
+        }
+
         // waveform columns batched per band
         let amp = (mid - 2) / 255
         var pl = Path(), pm = Path(), ph = Path()
@@ -167,6 +172,10 @@ struct OverviewWaveform: View {
             let x0 = px(deck.loop.start / deck.sampleRate)
             ctx.fill(Path(CGRect(x: x0, y: 0, width: max(2, px(deck.loop.end / deck.sampleRate) - x0), height: H)),
                      with: .color(deck.loop.on ? Theme.green.opacity(0.4) : .white.opacity(0.15)))
+        }
+        if let m = deck.autoMark {
+            ctx.fill(Path(CGRect(x: px(m.from), y: 0, width: max(2, px(m.to) - px(m.from)), height: H)), with: .color(Theme.purple.opacity(0.3)))
+            ctx.fill(Path(CGRect(x: px(m.swap), y: 0, width: 1, height: H)), with: .color(Theme.purple))
         }
         ctx.fill(Path(CGRect(x: px(deck.cuePoint), y: 0, width: 1, height: H)), with: .color(Theme.orange))
         for hc in deck.hotCues {

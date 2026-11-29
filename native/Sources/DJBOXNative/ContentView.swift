@@ -84,6 +84,8 @@ struct TopBar: View {
                 Text("NATIVE").font(.system(size: 9, weight: .heavy)).foregroundStyle(Theme.text3).kerning(1.5)
             }
             Spacer()
+            AutoMixBar(automix: model.automix)
+            Spacer()
             TimelineView(.animation(minimumInterval: 0.2)) { _ in
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text("MASTER").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.text3)
@@ -96,6 +98,7 @@ struct TopBar: View {
                 .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.line))
             }
             Spacer()
+            if let midi = model.midi { ControllerChip(midi: midi) }
             Button { model.toggleRecording() } label: {
                 HStack(spacing: 6) {
                     Circle().fill(model.recording ? Theme.red : Color(hex: "5a2030")).frame(width: 8, height: 8)
@@ -108,5 +111,54 @@ struct TopBar: View {
         .frame(height: 40)
         .background(LinearGradient(colors: [Color(hex: "141821"), Color(hex: "0f1218")], startPoint: .top, endPoint: .bottom))
         .overlay(Rectangle().fill(Theme.line).frame(height: 1), alignment: .bottom)
+    }
+}
+
+struct ControllerChip: View {
+    @ObservedObject var midi: MIDIController
+    var body: some View {
+        HStack(spacing: 5) {
+            Circle().fill(midi.deviceName != nil ? Theme.green : Theme.text3.opacity(0.5)).frame(width: 7, height: 7)
+            Text(midi.deviceName ?? "Kein Controller").font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(midi.deviceName != nil ? Theme.text : Theme.text3)
+        }
+        .padding(.horizontal, 8).frame(height: 22)
+        .background(Capsule().fill(Color(hex: "0b0d12")))
+        .overlay(Capsule().stroke(Theme.line))
+        .help("MIDI: AlphaTheta DDJ-GRV6 wird automatisch erkannt")
+    }
+}
+
+struct AutoMixBar: View {
+    @EnvironmentObject var model: AppModel
+    @ObservedObject var automix: AutoMix
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Button { automix.toggle() } label: {
+                HStack(spacing: 4) { Image(systemName: "wand.and.stars"); Text("AUTO-MIX") }
+            }
+            .buttonStyle(DJButtonStyle(active: automix.enabled, color: Theme.purple, textOnActive: .white, fill: false))
+            Picker("", selection: $automix.mode) {
+                ForEach(AutoMix.Mode.allCases) { Text($0.rawValue).tag($0) }
+            }
+            .pickerStyle(.segmented).labelsHidden().controlSize(.mini).frame(width: 96)
+            .help("Smart: passende Tonart, Tempo und Energie · Liste: Reihenfolge der aktuellen Liste")
+            if automix.enabled {
+                TimelineView(.animation(minimumInterval: 0.25)) { _ in
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(automix.statusText).font(.system(size: 10, weight: .bold, design: .monospaced))
+                        Text([automix.nextTitle.map { "Nächster: \($0)" }, automix.planInfo].compactMap { $0 }.joined(separator: " · "))
+                            .font(.system(size: 9)).foregroundStyle(Theme.text3).lineLimit(1)
+                    }
+                    .frame(width: 210, alignment: .leading)
+                }
+                Button("MIX JETZT") { automix.mixNow() }.buttonStyle(DJButtonStyle(fill: false))
+                    .disabled(automix.state != .waiting)
+                Button { automix.skipNext() } label: { Image(systemName: "forward.end") }
+                    .buttonStyle(DJButtonStyle(fill: false)).help("Anderen nächsten Track wählen")
+                    .disabled(automix.state != .waiting)
+            }
+        }
     }
 }

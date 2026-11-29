@@ -31,6 +31,11 @@ final class AppModel: ObservableObject {
     @Published var autoGain = true
     @Published var recording = false
     @Published var zoom: Double = 110
+    @Published var grv6InvertTempo = UserDefaults.standard.bool(forKey: "grv6InvertTempo") {
+        didSet { UserDefaults.standard.set(grv6InvertTempo, forKey: "grv6InvertTempo"); midi?.decoder.invertTempo = grv6InvertTempo }
+    }
+    private(set) var automix: AutoMix!
+    private(set) var midi: MIDIController?
 
     private var queue: [String] = []
     private var analyzing = false
@@ -48,6 +53,8 @@ final class AppModel: ObservableObject {
         applyCrossfader()
         for t in tracks where !t.analyzed && t.error == nil { queue.append(t.id) }
         pump()
+        automix = AutoMix(app: self)
+        midi = MIDIController(app: self)
         syncTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 60, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
@@ -104,6 +111,20 @@ final class AppModel: ObservableObject {
         }
         if case .history = view { return list }
         return list.sorted(using: sortOrder)
+    }
+
+    var selectedTrack: Track? {
+        let rows = visibleTracks
+        return rows.first { selection.contains($0.id) } ?? (selection.isEmpty ? nil : nil)
+    }
+
+    /// Browse encoder: move the library selection by n rows.
+    func moveSelection(_ n: Int) {
+        let rows = visibleTracks
+        guard !rows.isEmpty else { return }
+        let i = rows.firstIndex { selection.contains($0.id) } ?? (n > 0 ? -1 : rows.count)
+        let j = max(0, min(rows.count - 1, i + n))
+        selection = [rows[j].id]
     }
 
     func importFiles() {
@@ -220,6 +241,7 @@ final class AppModel: ObservableObject {
                         self.tracks[i].key = a.key
                         self.tracks[i].camelot = a.camelot
                         self.tracks[i].duration = a.duration
+                        self.tracks[i].energy = SongStructure(a).energy
                         self.tracks[i].analyzed = true
                     } else {
                         self.tracks[i].error = finalError
@@ -234,13 +256,13 @@ final class AppModel: ObservableObject {
 
     // MARK: - decks
 
-    func loadTrack(_ t: Track, deck deckIndex: Int? = nil) {
-        guard let path = t.path else { return }
+    func loadTrack(_ t: Track, deck deckIndex: Int? = nil, completion: ((Bool) -> Void)? = nil) {
+        guard let path = t.path else { completion?(false); return }
         var di = deckIndex
         if di == nil { di = decks.firstIndex { !$0.loaded } ?? decks.firstIndex { !$0.isPlaying } }
-        guard let index = di else { showToast("Beide Decks laufen – erst ein Deck pausieren"); return }
+        guard let index = di else { showToast("Beide Decks laufen – erst ein Deck pausieren"); completion?(false); return }
         let deck = decks[index]
-        if deck.isPlaying { showToast("Deck \(deck.name) läuft – zum Laden erst pausieren"); return }
+        if deck.isPlaying { showToast("Deck \(deck.name) läuft – zum Laden erst pausieren"); completion?(false); return }
         deck.loading = true
         let sr = engine.sampleRate
         let store = self.store
@@ -258,16 +280,19 @@ final class AppModel: ObservableObject {
                     var tr = self.track(t.id) ?? t
                     if let a = final, let i = self.index(of: t.id) {
                         self.tracks[i].bpm = a.bpm; self.tracks[i].key = a.key; self.tracks[i].camelot = a.camelot; self.tracks[i].analyzed = true
+                        if self.tracks[i].energy == nil { self.tracks[i].energy = SongStructure(a).energy }
                         tr = self.tracks[i]
                     }
                     if deck.isMaster { deck.isMaster = false }
                     deck.load(track: tr, left: pcm.left, right: pcm.right, analysis: final, autoGainOn: self.autoGain)
                     deck.loading = false
                     self.scheduleSave()
+                    completion?(true)
                 }
             } catch {
                 await MainActor.run {
                     deck.loading = false
+                    completion?(false)
                     self.showToast("„\(t.title)“ konnte nicht geladen werden: \(error.localizedDescription)")
                 }
             }

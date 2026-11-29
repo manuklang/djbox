@@ -6,7 +6,7 @@ struct ChannelStrip: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            Grid(horizontalSpacing: 8, verticalSpacing: 12) {
+            Grid(horizontalSpacing: 8, verticalSpacing: 8) {
                 GridRow {
                     Text(deck.name).font(.system(size: 11, weight: .black)).foregroundStyle(accent)
                     Knob(value: $deck.trim, bipolar: true, color: Theme.text2, label: "TRIM", size: 30)
@@ -36,18 +36,18 @@ struct MixerView: View {
     @EnvironmentObject var model: AppModel
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 6) {
             HStack(alignment: .top) {
-                Knob(value: $model.masterVolume, defaultValue: 0.8, color: Theme.text, label: "MASTER")
+                Knob(value: $model.masterVolume, defaultValue: 0.8, color: Theme.text, label: "MASTER", size: 26)
                 Spacer()
                 VStack(spacing: 2) {
-                    Meter(peak: { (model.engine.masterPeakL, model.engine.masterPeakR) }, segments: 24).frame(width: 22, height: 42)
+                    Meter(peak: { (model.engine.masterPeakL, model.engine.masterPeakR) }, segments: 24).frame(width: 22, height: 30)
                     Text("MASTER").font(.system(size: 8, weight: .heavy)).foregroundStyle(Theme.text3)
                 }
                 Spacer()
                 Toggle("Auto-Gain", isOn: $model.autoGain).toggleStyle(.switch).controlSize(.mini).font(.system(size: 9))
             }
-            .padding(.bottom, 4)
+            .padding(.bottom, 2)
             .overlay(Rectangle().fill(Theme.line).frame(height: 1), alignment: .bottom)
             HStack(spacing: 6) {
                 ChannelStrip(deck: model.decks[0])

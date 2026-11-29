@@ -71,6 +71,12 @@ final class Deck: ObservableObject, Identifiable {
     @Published var fxAmount: Double = 0.5 { didSet { applyFx() } }
     @Published var fxBeats: Double = 0.5 { didSet { applyFx() } }
 
+    /// Auto-Mix markers (seconds): transition range + bass swap, drawn in the waveforms.
+    @Published var autoMark: (from: Double, to: Double, swap: Double)? = nil
+    /// Echo-out: dry signal cut, only the echo tail rings out.
+    var echoCut = false { didSet { applyFx() } }
+    var headphoneCue = false
+
     var bend: Double = 0
     var scratching = false
     var cueHeld = false
@@ -185,6 +191,10 @@ final class Deck: ObservableObject, Identifiable {
         let rev = fxOn && fxType == .reverb
         delay.wetDryMix = echo ? Float(fxAmount * 55) : 0
         delay.bypass = !echo
+        if echoCut && echo {
+            delay.wetDryMix = 100
+            delay.feedback = Float(min(80, 45 + fxAmount * 35))
+        }
         reverb.wetDryMix = rev ? Float(fxAmount * 60) : 0
         reverb.bypass = !rev
     }

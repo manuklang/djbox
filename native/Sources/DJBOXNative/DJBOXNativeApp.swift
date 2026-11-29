@@ -39,6 +39,14 @@ struct DJBOXNativeApp: App {
             }
             CommandMenu("Mix") {
                 Button(model.recording ? "Aufnahme stoppen" : "Aufnahme starten") { model.toggleRecording() }.keyboardShortcut("r", modifiers: [.command, .shift])
+                Divider()
+                Button("Auto-Mix an/aus") { model.automix.toggle() }.keyboardShortcut("a", modifiers: [.command, .shift])
+                Button("Auto-Mix: jetzt mischen") { model.automix.mixNow() }.keyboardShortcut("m", modifiers: [.command, .shift])
+                Button("Auto-Mix: anderen nächsten Track") { model.automix.skipNext() }
+            }
+            CommandMenu("Controller") {
+                Toggle("DDJ-GRV6: Tempo-Fader umkehren", isOn: $model.grv6InvertTempo)
+                Button("MIDI-Geräte neu suchen") { model.midi?.scan() }
             }
         }
     }
@@ -48,6 +56,16 @@ struct DJBOXNativeApp: App {
 @MainActor
 enum SelfTest {
     static func sleep(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1e9)) }
+
+    static func snapshot(_ out: URL, _ report: inout [String: Any]) {
+        guard let win = NSApp.windows.first(where: { $0.isVisible }), let view = win.contentView,
+              let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
+        view.cacheDisplay(in: view.bounds, to: rep)
+        if let png = rep.representation(using: .png, properties: [:]) {
+            try? png.write(to: out.appendingPathComponent("native-screenshot.png"))
+            report["screenshot"] = true
+        }
+    }
 
     static func run(_ model: AppModel) async {
         let env = ProcessInfo.processInfo.environment
@@ -110,16 +128,63 @@ enum SelfTest {
         check(A.hotCues[0] != nil, "hot cue set")
         model.persist(A)
 
-        // UI snapshot of the window
-        await sleep(0.5)
-        if let win = NSApp.windows.first(where: { $0.isVisible }), let view = win.contentView,
-           let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
-            view.cacheDisplay(in: view.bounds, to: rep)
-            if let png = rep.representation(using: .png, properties: [:]) {
-                try? png.write(to: out.appendingPathComponent("native-screenshot.png"))
-                report["screenshot"] = true
-            }
+        // ---------- DDJ-GRV6 mapping (MIDI messages injected into the controller path) ----------
+        if let midi = model.midi {
+            A.exitLoop()
+            midi.handle(0xB0, 0x0F, 0x40); midi.handle(0xB0, 0x2F, 0x00)       // LOW ch1 = centre (picks up)
+            midi.handle(0xB0, 0x0F, 0x30); midi.handle(0xB0, 0x2F, 0x00)       // LOW ch1 -> 0.375
+            check(abs(A.low - 0.375) < 0.01, "GRV6: 14-bit EQ LOW moves deck A (\(String(format: "%.3f", A.low)))")
+            midi.handle(0xB6, 0x1F, 0x40); midi.handle(0xB6, 0x3F, 0x00)
+            midi.handle(0xB6, 0x1F, 0x00); midi.handle(0xB6, 0x3F, 0x00)
+            check(model.crossfader < -0.99, "GRV6: crossfader (\(String(format: "%.2f", model.crossfader)))")
+            midi.handle(0xB6, 0x1F, 0x40); midi.handle(0xB6, 0x3F, 0x00)
+            midi.handle(0xB0, 0x00, 0x7F); midi.handle(0xB0, 0x20, 0x7F)       // tempo fader far away -> soft takeover
+            check(abs(A.pitch) < 1e-9, "GRV6: soft takeover blocks tempo jump")
+            midi.handle(0x97, 0x01, 0x7F)
+            check(A.hotCues[1] != nil, "GRV6: hot cue pad B on deck A")
+            midi.handle(0x97, 0x64, 0x7F)
+            check(A.loop.on && abs(A.loop.beats - 4) < 1e-9, "GRV6: beat-loop pad 4")
+            midi.handle(0x97, 0x64, 0x7F)
+            midi.handle(0x91, 0x0B, 0x7F); midi.handle(0x91, 0x0B, 0x00)
+            check(!B.isPlaying, "GRV6: PLAY on deck 2 pauses deck B")
+            midi.handle(0xB0, 0x0F, 0x40); midi.handle(0xB0, 0x2F, 0x00)       // back to centre
+            report["grv6Actions"] = midi.log.count
         }
+
+        // ---------- Auto-Mix: smart pick + bass-swap blend ----------
+        B.unload()
+        let am = model.automix!
+        am.maxBars = 4
+        am.start()
+        waited = 0
+        while waited < 15 && (am.nextTitle == nil || am.planInfo == nil) { await sleep(0.1); waited += 0.1 }
+        report["automixPlan"] = am.planInfo ?? ""
+        report["automixNext"] = am.nextTitle ?? ""
+        check(am.nextTitle?.contains("Sunrise") == true, "Auto-Mix picks the harmonic match (\(am.nextTitle ?? "–"))")
+        check(am.planInfo?.hasPrefix("Bass-Swap-Blend") == true, "Auto-Mix plan: \(am.planInfo ?? "–")")
+        check(B.syncOn && abs(B.currentBpm() - A.currentBpm()) < 0.05, "Auto-Mix syncs the incoming deck")
+        am.mixNow()
+        waited = 0
+        while waited < 12 && am.state != .transition { await sleep(0.05); waited += 0.05 }
+        check(am.state == .transition, "Auto-Mix transition starts on the 4-bar boundary")
+        var bothPlaying = false
+        var shot = false
+        waited = 0
+        while waited < 20 && am.state == .transition {
+            if A.isPlaying && B.isPlaying { bothPlaying = true }
+            if !shot && am.progress > 0.55 { snapshot(out, &report); shot = true }
+            await sleep(0.05); waited += 0.05
+        }
+        check(bothPlaying, "both decks play during the transition")
+        check(B.isPlaying && !A.isPlaying && B.isMaster, "transition finished: B is master, A stopped")
+        check(am.minLowOut < 0.05, "bass swap: EQ LOW of A pulled out (min \(String(format: "%.2f", am.minLowOut)))")
+        check(abs(B.low - 0.5) < 0.01 && abs(B.fader - 1) < 0.01 && abs(A.filter) < 0.01, "mixer back to neutral after the mix")
+        await sleep(1.5)
+        report["automixFollowUp"] = am.nextTitle ?? ""
+        check(am.nextTitle?.contains("Rain") == true, "Auto-Mix queues the following track (\(am.nextTitle ?? "–"))")
+        am.stop()
+        if !shot { snapshot(out, &report) }
+
         report["checks"] = checks
         let failed = checks.filter { !($0["ok"] as? Bool ?? false) }.count
         report["failed"] = failed

@@ -164,3 +164,80 @@ final class PlayerTests: XCTestCase {
         XCTAssertEqual(p.reportedRate, 0)
     }
 }
+
+final class AutoMixTests: XCTestCase {
+    func testStructureFindsIntroOutro() {
+        let x = synthTrack(bpm: 124, seconds: 70, offset: 0.35, chords: [[57, 60, 64]], bass: [33, 38], seed: 3)
+        let a = Analyzer.analyze(mono: x, sampleRate: 44100)
+        let s = SongStructure(a)
+        XCTAssertEqual(s.introEnd, 8)
+        XCTAssertGreaterThanOrEqual(s.outroStart, s.nBars - 12)
+        XCTAssertLessThanOrEqual(s.outroStart, s.nBars - 4)
+        XCTAssert((1...10).contains(s.energy))
+    }
+
+    func testPlanAndAutomation() {
+        let x = synthTrack(bpm: 124, seconds: 70, offset: 0.35, chords: [[57, 60, 64]], bass: [33, 38], seed: 3)
+        let y = synthTrack(bpm: 128, seconds: 60, offset: 0, chords: [[60, 64, 67]], bass: [36, 41], seed: 7)
+        let so = SongStructure(Analyzer.analyze(mono: x, sampleRate: 44100))
+        let si = SongStructure(Analyzer.analyze(mono: y, sampleRate: 44100))
+        let p = MixPlan.make(out: so, in: si, outBpm: 124, inBpm: 128, outKey: "8A", inKey: "8B")
+        XCTAssertEqual(p.style, .blend)
+        XCTAssertTrue(p.sync)
+        XCTAssertEqual(p.outBar % 4, 0)
+        // bass swap: before the swap A has the bass, B none; afterwards the other way round
+        let before = p.automation(max(0, p.swap - 0.05)), after = p.automation(min(1, p.swap + 0.1))
+        XCTAssertEqual(before.in.low ?? -1, 0, accuracy: 1e-9)
+        XCTAssertEqual(after.out.low ?? -1, 0, accuracy: 1e-9)
+        XCTAssertEqual(after.in.low ?? -1, 0.5, accuracy: 1e-9)
+        XCTAssertEqual(p.automation(1).out.fader ?? -1, 0, accuracy: 1e-9)
+        // tempo gap -> echo out, key clash -> filter blend
+        XCTAssertEqual(MixPlan.make(out: so, in: si, outBpm: 124, inBpm: 174, outKey: "8A", inKey: "9A").style, .echo)
+        XCTAssertEqual(MixPlan.make(out: so, in: si, outBpm: 124, inBpm: 126, outKey: "8A", inKey: "3B").style, .filter)
+    }
+
+    func testPicker() {
+        let c = [TrackPicker.Candidate(id: "clash", bpm: 124, camelot: "3B", energy: 5),
+                 TrackPicker.Candidate(id: "dnb", bpm: 174, camelot: "8A", energy: 5),
+                 TrackPicker.Candidate(id: "match", bpm: 126, camelot: "9A", energy: 6)]
+        XCTAssertEqual(TrackPicker.pick(c, refBpm: 124, refKey: "8A", refEnergy: 5, setPos: 1, jitter: false)?.id, "match")
+    }
+}
+
+final class GRV6Tests: XCTestCase {
+    func testDecoder() {
+        let d = GRV6.Decoder()
+        XCTAssertEqual(d.decode(0x90, 0x0B, 0x7F), .play(0))
+        XCTAssertEqual(d.decode(0x93, 0x0B, 0x7F), .play(1))           // deck 4 -> B
+        XCTAssertEqual(d.decode(0x80, 0x0C, 0x00), .cueUp(0))
+        XCTAssertEqual(d.decode(0x99, 0x02, 0x7F), .hotCue(1, 2))
+        XCTAssertEqual(d.decode(0x98, 0x02, 0x7F), .deleteHotCue(0, 2))
+        XCTAssertEqual(d.decode(0x97, 0x64, 0x7F), .padLoop(0, 4))
+        XCTAssertEqual(d.decode(0x97, 0x23, 0x7F), .padJump(0, 2))
+        XCTAssertEqual(d.decode(0xB1, 0x07, 0x7F), .mixer(1, .high, 1))
+        XCTAssertEqual(d.decode(0xB0, 0x2F, 0x00), GRV6.Action.none)       // LSB without MSB: ignored
+        _ = d.decode(0xB0, 0x0F, 0x00)
+        guard case let .mixer(0, .low, v)? = d.decode(0xB0, 0x2F, 0x00) else { return XCTFail("14-bit LOW") }
+        XCTAssertEqual(v, 0, accuracy: 1e-9)
+        _ = d.decode(0xB6, 0x1F, 0x40)
+        guard case let .crossfader(x)? = d.decode(0xB6, 0x3F, 0x00) else { return XCTFail() }
+        XCTAssertEqual(x, 0.5, accuracy: 0.001)
+        XCTAssertEqual(d.decode(0xB0, 0x00, 0x40), GRV6.Action.none)     // tempo MSB waits for LSB
+        guard case let .tempo(0, p, 0)? = d.decode(0xB0, 0x20, 0x00) else { return XCTFail() }
+        XCTAssertEqual(p, 0, accuracy: 0.001)
+        XCTAssertEqual(d.decode(0xB0, 0x22, 0x41), .jog(0, 1, .scratch))
+        XCTAssertEqual(d.decode(0xB6, 0x40, 0x7F), .browse(-1))
+        XCTAssertEqual(d.decode(0x96, 0x47, 0x7F), .load(1))
+        XCTAssertNil(d.decode(0x90, 0x7E, 0x7F))
+        XCTAssertEqual(GRV6.vuValue(peak: 1), 0x77)
+        XCTAssertEqual(GRV6.vuValue(peak: 0.001), 0)
+    }
+
+    func testSoftTakeover() {
+        let s = SoftTakeover()
+        XCTAssertFalse(s.accept("x", hw: 0.9, current: 0.5))   // far away: ignored
+        XCTAssertFalse(s.accept("x", hw: 0.7, current: 0.5))
+        XCTAssertTrue(s.accept("x", hw: 0.45, current: 0.5))   // crossed the software value
+        XCTAssertTrue(s.accept("x", hw: 0.2, current: 0.45))   // follows from now on
+    }
+}
