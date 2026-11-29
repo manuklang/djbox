@@ -7,6 +7,18 @@ public struct HotCue: Codable, Equatable, Hashable {
     public init(t: Double, color: String, name: String? = nil) { self.t = t; self.color = color; self.name = name }
 }
 
+public struct ImportGrid: Codable, Equatable, Hashable {
+    public var bpm: Double
+    public var firstBeat: Double
+    public init(bpm: Double, firstBeat: Double) { self.bpm = bpm; self.firstBeat = firstBeat }
+}
+
+public struct ImportKey: Codable, Equatable, Hashable {
+    public var key: String
+    public var camelot: String
+    public init(key: String, camelot: String) { self.key = key; self.camelot = camelot }
+}
+
 public struct Track: Codable, Identifiable, Equatable, Hashable {
     public var id: String
     public var path: String?
@@ -27,6 +39,10 @@ public struct Track: Codable, Identifiable, Equatable, Hashable {
     public var hotCues: [HotCue?]
     public var cue: Double?
     public var error: String?
+    /// Beat grid / key from Rekordbox, Traktor or Serato (same JSON fields as the Electron app).
+    public var importGrid: ImportGrid?
+    public var importKey: ImportKey?
+    public var importedFrom: String?
 
     public init(path: String, title: String, artist: String = "", album: String = "", genre: String = "", duration: Double = 0) {
         self.id = Track.hashId(path)
@@ -45,6 +61,7 @@ public struct Track: Codable, Identifiable, Equatable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case id, path, fileName, title, artist, album, genre, duration, bpm, key, camelot, energy, rating, plays, addedAt, analyzed, hotCues, cue, error
+        case importGrid, importKey, importedFrom
     }
 
     // tolerant decoding (the Electron library has optional / extra fields)
@@ -71,6 +88,9 @@ public struct Track: Codable, Identifiable, Equatable, Hashable {
         hotCues = Array(cues.prefix(8))
         cue = try? c.decode(Double.self, forKey: .cue)
         error = try? c.decode(String.self, forKey: .error)
+        importGrid = try? c.decode(ImportGrid.self, forKey: .importGrid)
+        importKey = try? c.decode(ImportKey.self, forKey: .importKey)
+        importedFrom = try? c.decode(String.self, forKey: .importedFrom)
     }
 
     /// Same hash as the Electron app (`platform.js#hashId`), so both apps share track ids.

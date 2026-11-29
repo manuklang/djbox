@@ -61,8 +61,21 @@ struct LibraryPane: View {
             Spacer(minLength: 4)
             Divider().overlay(Theme.line)
             Button("Dateien / Ordner importieren …") { model.importFiles() }.buttonStyle(DJButtonStyle()).frame(maxWidth: .infinity)
-            Button("Bibliothek aus DJBOX übernehmen") { model.importFromElectronDJBOX() }.buttonStyle(DJButtonStyle())
-                .help("Übernimmt Tracks, Analysen, Hot Cues und Playlists der DJBOX-Electron-App")
+            Menu {
+                Button("Rekordbox (XML-Export) …") { model.importLibrary(.rekordbox) }
+                Button("Traktor (collection.nml)") { model.importLibrary(.traktor) }
+                Button("Serato (Datenbank + Crates)") { model.importLibrary(.serato) }
+                Divider()
+                Button("DJBOX (Electron-Version)") { model.importFromElectronDJBOX() }
+            } label: {
+                Text(model.importing.map { "\($0) wird importiert …" } ?? "Bibliothek importieren ▾")
+                    .font(.system(size: 10, weight: .bold)).foregroundStyle(Theme.text2)
+                    .frame(maxWidth: .infinity, minHeight: 22)
+                    .background(RoundedRectangle(cornerRadius: 5).fill(Theme.panel2))
+                    .overlay(RoundedRectangle(cornerRadius: 5).stroke(Theme.line2))
+            }
+            .menuStyle(.borderlessButton).menuIndicator(.hidden)
+            .help("Tracks, Beatgrids, Hot Cues, Tonarten und Playlists aus Rekordbox, Traktor, Serato oder DJBOX übernehmen")
         }
         .padding(8)
         .background(Color(hex: "10131a"))
@@ -205,7 +218,12 @@ struct LibraryPane: View {
                     Text("Ziehe Musikdateien oder Ordner hierher – oder importiere sie.").foregroundStyle(Theme.text2)
                     HStack {
                         Button("Dateien / Ordner wählen") { model.importFiles() }
-                        Button("Bibliothek aus DJBOX übernehmen") { model.importFromElectronDJBOX() }
+                        Menu("Bibliothek importieren") {
+                            Button("Rekordbox (XML-Export) …") { model.importLibrary(.rekordbox) }
+                            Button("Traktor") { model.importLibrary(.traktor) }
+                            Button("Serato") { model.importLibrary(.serato) }
+                            Button("DJBOX (Electron)") { model.importFromElectronDJBOX() }
+                        }.fixedSize()
                     }
                     Text("MP3 · WAV · AIFF · FLAC · ALAC · M4A/AAC").font(.system(size: 10)).foregroundStyle(Theme.text3)
                 }

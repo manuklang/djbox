@@ -82,6 +82,8 @@ final class Deck: ObservableObject, Identifiable {
     var cueHeld = false
     var cuePreviewing = false
     var playStartedAt: Double = 0
+    /// Last tempo change by the DJ (fader, MIDI) – sent to Ableton Link.
+    var pitchTouchedAt: Double = 0
     var syncBend: Double = 0
     var counted = false
 
@@ -220,6 +222,7 @@ final class Deck: ObservableObject, Identifiable {
 
     func setPitch(_ p: Double, fromSync: Bool = false) {
         pitch = max(-1, min(1, p))
+        if !fromSync { pitchTouchedAt = hostSeconds(mach_absolute_time()) }
         if !fromSync && syncOn && !isMaster { syncOn = false }
     }
 

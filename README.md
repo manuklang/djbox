@@ -25,7 +25,9 @@ Zusätzlich gibt es eine **native macOS-App in Swift** (SwiftUI + AVAudioEngine)
 - Liest alle Formate von macOS direkt (inkl. AIFF und ALAC)
 - **Auto-Mix** wie in der Electron-App: wählt den nächsten Track nach Tonart, Tempo und Energie (oder in Listen-Reihenfolge), plant den Übergang aus Intro/Outro beider Tracks und fährt EQ (Bass-Swap auf der Phrase), Mitten/Höhen, Filter, Fader bzw. Echo-Out live – die Regler bewegen sich sichtbar. Oben in der Leiste: AUTO-MIX, MIX JETZT, nächsten Track tauschen (⌘⇧A / ⌘⇧M)
 - **AlphaTheta DDJ-GRV6** über CoreMIDI: wird automatisch erkannt (auch beim Einstecken), gleiches Mapping wie die Electron-Version inkl. 14-Bit-Mixer, Soft Takeover, Jog-Scratch/Bend, Pads (Hot Cue, Beat Jump, Beat Loop), Beat FX und LED-Rückmeldung (Play/Cue/Sync/Loop/Pads/VU). Menü *Controller*: Tempo-Fader umkehren
-- Noch nicht in der Swift-Version: Ableton Link, Rekordbox/Serato/Traktor-Import, MIDI-Learn – die gibt es in der Electron-Version
+- **Ableton Link** (eigene Swift-Implementierung des Link-Protokolls auf BSD-Sockets, kompatibel mit Live, Traktor, Rekordbox, iOS-Apps und der Electron-Version): Master-Deck folgt Tempo und Takt der Session, Pitch-Änderungen gehen ins Netz; Taste **LINK** oben (⌘⇧L)
+- **Bibliothek importieren** aus Rekordbox (XML), Traktor (collection.nml, wird automatisch gefunden) und Serato (database V2, Crates, Cue-Punkte aus „Serato Markers2“): Beatgrids, Tonarten, Hot Cues mit Farben, Memory-Cues, Loops, Bewertungen und Playlists
+- Noch nicht in der Swift-Version: MIDI-Learn für beliebige Controller – das gibt es in der Electron-Version
 
 Bauen: `cd native && swift test && bash build-app.sh` (Xcode 16+). Der Workflow „Build native Swift app“ testet jede Änderung inklusive Selbsttest der fertigen App auf einem Mac.
 

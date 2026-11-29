@@ -8,6 +8,8 @@ final class AudioEngine {
     let decks: [Deck]
     let limiter: AVAudioUnitEffect
     private(set) var running = false
+    /// Output latency (s) between the rendered and the audible sample.
+    var outputLatency: Double { max(0, engine.outputNode.presentationLatency) }
     var masterPeakL: Float = 0
     var masterPeakR: Float = 0
     private var recordFile: AVAudioFile?

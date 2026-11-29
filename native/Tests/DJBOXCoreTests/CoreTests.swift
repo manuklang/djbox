@@ -241,3 +241,149 @@ final class GRV6Tests: XCTestCase {
         XCTAssertTrue(s.accept("x", hw: 0.2, current: 0.45))   // follows from now on
     }
 }
+
+final class ImporterTests: XCTestCase {
+    func testKeys() {
+        XCTAssertEqual(LibraryImport.parseKey("Am")?.camelot, "8A")
+        XCTAssertEqual(LibraryImport.parseKey("F#m")?.camelot, "11A")
+        XCTAssertEqual(LibraryImport.parseKey("Db")?.camelot, "3B")
+        XCTAssertEqual(LibraryImport.parseKey("08B")?.key, "C")
+        XCTAssertEqual(LibraryImport.parseKey("1m")?.camelot, "8A")
+        XCTAssertEqual(LibraryImport.traktorKey("21")?.key, "Am")
+        XCTAssertNil(LibraryImport.parseKey("xyz"))
+    }
+
+    static func u16(_ s: String) -> [UInt8] { s.utf16.flatMap { [UInt8($0 >> 8), UInt8($0 & 0xff)] } }
+    static func tlv(_ tag: String, _ p: [UInt8]) -> [UInt8] { Array(tag.utf8) + LinkPeer.be32(UInt32(p.count)) + p }
+
+    func testSeratoDatabaseAndMarkers() {
+        let db = Self.tlv("vrsn", Self.u16("2.0/Serato")) + Self.tlv("otrk", Self.tlv("pfil", Self.u16("Music/a.mp3")) + Self.tlv("tsng", Self.u16("Song"))
+            + Self.tlv("tbpm", Self.u16("124.00")) + Self.tlv("tkey", Self.u16("Am")) + Self.tlv("tlen", Self.u16("01:30.00")))
+        let t = LibraryImport.parseSeratoDatabase(Data(db), root: "/")
+        XCTAssertEqual(t.count, 1)
+        XCTAssertEqual(t.first?.path, "/Music/a.mp3")
+        XCTAssertEqual(t.first?.camelot, "8A")
+        XCTAssertEqual(t.first?.bpm, 124)
+        XCTAssertEqual(t.first?.duration, 90)
+
+        // Serato Markers2: base64 of [01 01] "CUE\0" len body … 00
+        var raw: [UInt8] = [1, 1]
+        let body: [UInt8] = [0, 4] + LinkPeer.be32(30000) + [0, 0x00, 0x88, 0xcc, 0, 0] + Array("Drop".utf8) + [0]
+        raw += Array("CUE".utf8) + [0] + LinkPeer.be32(UInt32(body.count)) + body + [0]
+        let b64 = Data(raw).base64EncodedString().replacingOccurrences(of: "=", with: "")
+        let cues = LibraryImport.decodeSeratoMarkers2(Data([1, 1] + Array(b64.utf8)))
+        XCTAssertEqual(cues, [LibraryImport.Cue(num: 4, t: 30, name: "Drop", color: "#0088cc")])
+    }
+
+    func testMergeAndApply() {
+        var lib = LibraryFile()
+        var item = LibraryImport.Item()
+        item.path = "/tmp/x.wav"; item.exists = true; item.title = "X"; item.bpm = 124
+        item.grid = ImportGrid(bpm: 124, firstBeat: 2.283)
+        item.cues = [LibraryImport.Cue(num: 0, t: 15, name: "Drop", color: "#28e214"), LibraryImport.Cue(num: -1, t: 0.348, name: "")]
+        let st = LibraryImport.merge(LibraryImport.Result(source: "rekordbox", tracks: [item], playlists: [LibraryImport.PlaylistItem(path: ["Gigs", "Fri"], trackPaths: ["/tmp/x.wav"])]), into: &lib)
+        XCTAssertEqual(st.added, 1)
+        XCTAssertEqual(lib.tracks[0].hotCues[0]?.name, "Drop")
+        XCTAssertEqual(lib.tracks[0].cue, 0.348)
+        XCTAssertEqual(lib.playlists.first?.name, "Rekordbox: Gigs / Fri")
+        let a = TrackAnalysis(v: 2, duration: 60, bpm: 123.9, firstBeat: 0.35, cue: 0.35, key: "C", camelot: "8B", loudness: 0.1, peak: 1,
+                              waveform: Waveform(rate: 120, low: Data(), mid: Data(), high: Data()))
+        let b = lib.tracks[0].applyingImport(to: a)
+        XCTAssertEqual(b.bpm, 124)
+        XCTAssertEqual(b.firstBeat, 2.283 - 4 * 60 / 124, accuracy: 1e-9)
+        // Electron JSON fields survive a round trip
+        let data = try! JSONEncoder().encode(lib.tracks[0])
+        let back = try! JSONDecoder().decode(Track.self, from: data)
+        XCTAssertEqual(back.importGrid, ImportGrid(bpm: 124, firstBeat: 2.283))
+        XCTAssertEqual(back.importedFrom, "Rekordbox")
+    }
+}
+
+final class LinkTests: XCTestCase {
+    func wait(_ s: Double, _ cond: () -> Bool) -> Bool {
+        let end = Date().addingTimeInterval(s)
+        while Date() < end { if cond() { return true }; Thread.sleep(forTimeInterval: 0.02) }
+        return cond()
+    }
+    func phase(_ a: Double, _ b: Double) -> Double { var d = (a - b).truncatingRemainder(dividingBy: 4); if d > 2 { d -= 4 }; if d < -2 { d += 4 }; return d }
+
+    func testTimelineEncoding() {
+        let t = LinkPeer.Timeline(bpm: 124, beatOrigin: 3.5, timeOrigin: 123_456_789)
+        let d = LinkPeer.decTimeline(LinkPeer.encTimeline(t))!
+        XCTAssertEqual(d.bpm, 60e6 / (60e6 / 124).rounded(), accuracy: 1e-9)
+        XCTAssertEqual(d.beatOrigin, 3.5)
+        XCTAssertEqual(d.timeOrigin, 123_456_789)
+    }
+
+    func testTwoPeers() {
+        let a = LinkPeer(bpm: 124)
+        XCTAssertTrue(a.start())
+        a.forceBeat(1.25)
+        Thread.sleep(forTimeInterval: 1.2)
+        let b = LinkPeer(bpm: 140)
+        b.start()
+        defer { a.stop(); b.stop() }
+        XCTAssertTrue(wait(6) { a.numPeers == 1 && b.numPeers == 1 }, "discovery \(a.numPeers)/\(b.numPeers)")
+        XCTAssertTrue(wait(4) { b.sessionId == a.sessionId && abs(b.bpm - 124) < 1e-3 }, "join older session, bpm \(b.bpm)")
+        Thread.sleep(forTimeInterval: 0.2)
+        var t = LinkPeer.nowMicros()
+        XCTAssertLessThan(abs(phase(b.beatAt(host: t), a.beatAt(host: t))), 0.01)
+        b.setTempo(128.5)
+        XCTAssertTrue(wait(2) { abs(a.bpm - 128.5) < 1e-3 }, "tempo \(a.bpm)")
+        Thread.sleep(forTimeInterval: 0.1)
+        t = LinkPeer.nowMicros()
+        XCTAssertLessThan(abs(phase(b.beatAt(host: t), a.beatAt(host: t))), 0.01)
+        b.stop()
+        XCTAssertTrue(wait(3) { a.numPeers == 0 }, "bye-bye")
+    }
+
+    /// Interop with the JavaScript implementation of the Electron app (main/link.mjs), if node is installed.
+    func testInteropWithElectronLink() throws {
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let mod = repo.appendingPathComponent("main/link.mjs")
+        let node = ["/opt/homebrew/bin/node", "/usr/local/bin/node", "/usr/bin/node"].first { FileManager.default.isExecutableFile(atPath: $0) }
+        guard let node, FileManager.default.fileExists(atPath: mod.path) else { throw XCTSkip("node or main/link.mjs not available") }
+        let script = """
+        import { LinkPeer, nowMicros } from '\(mod.path)';
+        const p = new LinkPeer({ bpm: 124 }); await p.start(); p.forceBeatAt(2.5);
+        const iv = setInterval(() => { const t = nowMicros(); console.log(JSON.stringify({ t, beat: p.beatAt(t), bpm: p.bpm, peers: p.numPeers() })); }, 50);
+        setTimeout(() => { clearInterval(iv); p.stop(); setTimeout(() => process.exit(0), 200); }, 14000);
+        """
+        let proc = Process()
+        proc.executableURL = URL(fileURLWithPath: node)
+        proc.arguments = ["--input-type=module", "-e", script]
+        let pipe = Pipe()
+        proc.standardOutput = pipe
+        let lock = NSLock()
+        var last: (t: Int64, beat: Double, bpm: Double, peers: Int)?
+        var buf = ""
+        pipe.fileHandleForReading.readabilityHandler = { h in
+            let s = String(decoding: h.availableData, as: UTF8.self)
+            lock.lock(); defer { lock.unlock() }
+            buf += s
+            while let r = buf.range(of: "\n") {
+                let line = String(buf[..<r.lowerBound]); buf = String(buf[r.upperBound...])
+                if let d = line.data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+                   let t = o["t"] as? NSNumber, let beat = o["beat"] as? Double, let bpm = o["bpm"] as? Double, let peers = o["peers"] as? Int {
+                    last = (t.int64Value, beat, bpm, peers)
+                }
+            }
+        }
+        try proc.run()
+        defer { proc.terminate(); pipe.fileHandleForReading.readabilityHandler = nil }
+        func js() -> (t: Int64, beat: Double, bpm: Double, peers: Int)? { lock.lock(); defer { lock.unlock() }; return last }
+        XCTAssertTrue(wait(5) { js() != nil }, "node peer running")
+        Thread.sleep(forTimeInterval: 1.2)
+        let sw = LinkPeer(bpm: 133)
+        sw.start()
+        defer { sw.stop() }
+        XCTAssertTrue(wait(6) { (js()?.peers ?? 0) >= 1 && sw.numPeers >= 1 }, "Swift and JS peers see each other")
+        XCTAssertTrue(wait(4) { abs(sw.bpm - 124) < 0.01 }, "Swift adopts the JS session tempo (\(sw.bpm))")
+        Thread.sleep(forTimeInterval: 0.5)
+        if let j = js() { XCTAssertLessThan(abs(phase(sw.beatAt(host: j.t), j.beat)), 0.01, "same beat phase as the JS peer") }
+        sw.setTempo(126.5)
+        XCTAssertTrue(wait(3) { abs((js()?.bpm ?? 0) - 126.5) < 0.01 }, "JS peer follows the Swift tempo change")
+        sw.stop()
+        XCTAssertTrue(wait(3) { js()?.peers == 0 }, "JS peer drops the Swift peer after bye-bye")
+    }
+}

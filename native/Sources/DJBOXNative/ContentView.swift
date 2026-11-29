@@ -98,6 +98,7 @@ struct TopBar: View {
                 .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.line))
             }
             Spacer()
+            LinkButton(link: model.link)
             if let midi = model.midi { ControllerChip(midi: midi) }
             Button { model.toggleRecording() } label: {
                 HStack(spacing: 6) {
@@ -119,7 +120,7 @@ struct ControllerChip: View {
     var body: some View {
         HStack(spacing: 5) {
             Circle().fill(midi.deviceName != nil ? Theme.green : Theme.text3.opacity(0.5)).frame(width: 7, height: 7)
-            Text(midi.deviceName ?? "Kein Controller").font(.system(size: 10, weight: .semibold))
+            Text(midi.deviceName ?? "MIDI –").font(.system(size: 10, weight: .semibold))
                 .foregroundStyle(midi.deviceName != nil ? Theme.text : Theme.text3)
         }
         .padding(.horizontal, 8).frame(height: 22)
@@ -161,5 +162,23 @@ struct AutoMixBar: View {
                     .disabled(automix.state != .waiting)
             }
         }
+    }
+}
+
+struct LinkButton: View {
+    @ObservedObject var link: LinkSync
+    var body: some View {
+        Button { link.toggle() } label: {
+            HStack(spacing: 4) {
+                Text("LINK")
+                if link.enabled {
+                    Text("\(link.peers)").font(.system(size: 9, weight: .heavy, design: .monospaced))
+                        .padding(.horizontal, 4).background(Capsule().fill(.black.opacity(0.25)))
+                }
+            }
+        }
+        .buttonStyle(DJButtonStyle(active: link.enabled, color: Color(hex: "ffd60a"), fill: false))
+        .fixedSize()
+        .help(link.enabled ? "Ableton Link: \(link.peers) weitere App(s) · \(String(format: "%.1f", link.sessionBpm)) BPM" : "Ableton Link: Tempo und Takt mit Live, Traktor, Rekordbox, iOS-Apps … im Netzwerk teilen")
     }
 }

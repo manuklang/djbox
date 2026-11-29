@@ -32,6 +32,9 @@ jobs:
           mkdir -p "$OUT"
           export DJBOX_SELFTEST="$OUT"
           export DJBOX_NATIVE_DATA="$(mktemp -d)"
+          FIX="$(mktemp -d)"
+          node -e "import('./scripts/make-import-fixtures.mjs').then((m) => console.log(JSON.stringify(m.makeFixtures(process.argv[1]))))" "$FIX"
+          export DJBOX_SELFTEST_IMPORT="$FIX"
           export DJBOX_SELFTEST_TRACKS="$PWD/test-audio/Test Artist - Night Drive (124 Am).wav:$PWD/test-audio/Demo Crew - Sunrise (128 C).wav:$PWD/test-audio/Liquid Unit - Rain (174 Em).aiff"
           set +e
           "native/dist/DJBOX Native.app/Contents/MacOS/DJBOXNative" > "$OUT/log.txt" 2>&1 &

@@ -36,6 +36,8 @@ final class AppModel: ObservableObject {
     }
     private(set) var automix: AutoMix!
     private(set) var midi: MIDIController?
+    private(set) var link: LinkSync!
+    @Published var importing: String?
 
     private var queue: [String] = []
     private var analyzing = false
@@ -55,6 +57,7 @@ final class AppModel: ObservableObject {
         pump()
         automix = AutoMix(app: self)
         midi = MIDIController(app: self)
+        link = LinkSync(app: self)
         syncTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 60, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
@@ -210,6 +213,80 @@ final class AppModel: ObservableObject {
         showToast(r.tracks + r.playlists > 0 ? "Aus DJBOX übernommen: \(r.tracks) Tracks, \(r.playlists) Playlists" : "Keine neue DJBOX-Bibliothek gefunden")
     }
 
+    // MARK: - Rekordbox / Traktor / Serato
+
+    enum ImportSource { case rekordbox, traktor, serato }
+
+    func importLibrary(_ src: ImportSource) {
+        switch src {
+        case .rekordbox:
+            guard let u = pickFile("Rekordbox-XML wählen (Datei › Bibliothek exportieren › XML)", ext: ["xml"]) else { return }
+            runImport("Rekordbox") { try LibraryImport.rekordbox(u) }
+        case .traktor:
+            let found = LibraryImport.findTraktorCollection()
+            guard let u = found ?? pickFile("Traktor collection.nml wählen", ext: ["nml"]) else { return }
+            runImport("Traktor") { try LibraryImport.traktor(u) }
+        case .serato:
+            var roots = LibraryImport.findSeratoRoots()
+            if roots.isEmpty {
+                let panel = NSOpenPanel()
+                panel.canChooseDirectories = true; panel.canChooseFiles = false
+                panel.message = "Den Ordner „_Serato_“ wählen (meist ~/Music/_Serato_)"
+                guard panel.runModal() == .OK, let u = panel.url else { return }
+                let dir = u.lastPathComponent == "_Serato_" ? u : u.appendingPathComponent("_Serato_")
+                let root = dir.path.hasPrefix("/Volumes/") ? "/Volumes/" + dir.path.split(separator: "/")[1] : "/"
+                roots = [(dir.path, root)]
+            }
+            let r = roots
+            runImport("Serato") { try LibraryImport.serato(r) }
+        }
+    }
+
+    private func pickFile(_ message: String, ext: [String]) -> URL? {
+        let panel = NSOpenPanel()
+        panel.message = message
+        panel.allowedContentTypes = ext.compactMap { UTType(filenameExtension: $0) }
+        panel.allowsOtherFileTypes = true
+        return panel.runModal() == .OK ? panel.url : nil
+    }
+
+    private func runImport(_ label: String, _ work: @escaping @Sendable () throws -> LibraryImport.Result) {
+        importing = label
+        showToast("\(label)-Bibliothek wird gelesen …")
+        Task.detached(priority: .userInitiated) {
+            let res = Result { try work() }
+            await MainActor.run {
+                self.importing = nil
+                switch res {
+                case let .success(r): self.applyImport(r)
+                case let .failure(e): self.showToast("\(label)-Import fehlgeschlagen: \(e.localizedDescription)")
+                }
+            }
+        }
+    }
+
+    @discardableResult
+    func applyImport(_ res: LibraryImport.Result) -> LibraryImport.Stats {
+        var lib = LibraryFile()
+        lib.tracks = tracks
+        lib.playlists = playlists
+        let st = LibraryImport.merge(res, into: &lib)
+        tracks = lib.tracks
+        playlists = lib.playlists
+        for id in st.reapply {
+            guard let i = index(of: id), let a = store.loadAnalysis(id) else { continue }
+            let b = tracks[i].applyingImport(to: a)
+            store.saveAnalysis(id, b)
+            tracks[i].bpm = b.bpm; tracks[i].key = b.key; tracks[i].camelot = b.camelot
+            for d in decks where d.track?.id == id { d.analysis = b }
+        }
+        for t in tracks where !t.analyzed && t.error == nil && !queue.contains(t.id) { queue.append(t.id) }
+        scheduleSave()
+        pump()
+        showToast(st.summary)
+        return st
+    }
+
     // MARK: - analysis queue
 
     private func pump() {
@@ -227,7 +304,7 @@ final class AppModel: ObservableObject {
             if result == nil {
                 do {
                     let pcm = try AudioLoader.decode(url: URL(fileURLWithPath: path), sampleRate: sr)
-                    let a = Analyzer.analyze(mono: AudioLoader.mono(pcm.left, pcm.right), sampleRate: sr)
+                    let a = t.applyingImport(to: Analyzer.analyze(mono: AudioLoader.mono(pcm.left, pcm.right), sampleRate: sr))
                     store.saveAnalysis(id, a)
                     result = a
                 } catch { errorText = error.localizedDescription }
@@ -271,7 +348,7 @@ final class AppModel: ObservableObject {
                 let pcm = try AudioLoader.decode(url: URL(fileURLWithPath: path), sampleRate: sr)
                 var analysis = store.loadAnalysis(t.id)
                 if analysis == nil {
-                    let a = Analyzer.analyze(mono: AudioLoader.mono(pcm.left, pcm.right), sampleRate: sr)
+                    let a = t.applyingImport(to: Analyzer.analyze(mono: AudioLoader.mono(pcm.left, pcm.right), sampleRate: sr))
                     store.saveAnalysis(t.id, a)
                     analysis = a
                 }
@@ -356,6 +433,7 @@ final class AppModel: ObservableObject {
     // MARK: - realtime tick (60 Hz)
 
     private func tick() {
+        link?.tick()
         for d in decks {
             if d.core.consumeEnded() { d.isPlaying = false }
         }

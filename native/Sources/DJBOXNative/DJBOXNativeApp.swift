@@ -36,6 +36,11 @@ struct DJBOXNativeApp: App {
             CommandGroup(replacing: .newItem) {
                 Button("Dateien / Ordner importieren …") { model.importFiles() }.keyboardShortcut("o")
                 Button("Bibliothek aus DJBOX übernehmen") { model.importFromElectronDJBOX() }
+                Menu("Bibliothek importieren") {
+                    Button("Rekordbox (XML-Export) …") { model.importLibrary(.rekordbox) }
+                    Button("Traktor (collection.nml)") { model.importLibrary(.traktor) }
+                    Button("Serato (Datenbank + Crates)") { model.importLibrary(.serato) }
+                }
             }
             CommandMenu("Mix") {
                 Button(model.recording ? "Aufnahme stoppen" : "Aufnahme starten") { model.toggleRecording() }.keyboardShortcut("r", modifiers: [.command, .shift])
@@ -43,6 +48,8 @@ struct DJBOXNativeApp: App {
                 Button("Auto-Mix an/aus") { model.automix.toggle() }.keyboardShortcut("a", modifiers: [.command, .shift])
                 Button("Auto-Mix: jetzt mischen") { model.automix.mixNow() }.keyboardShortcut("m", modifiers: [.command, .shift])
                 Button("Auto-Mix: anderen nächsten Track") { model.automix.skipNext() }
+                Divider()
+                Button("Ableton Link an/aus") { model.link.toggle() }.keyboardShortcut("l", modifiers: [.command, .shift])
             }
             CommandMenu("Controller") {
                 Toggle("DDJ-GRV6: Tempo-Fader umkehren", isOn: $model.grv6InvertTempo)
@@ -184,6 +191,86 @@ enum SelfTest {
         check(am.nextTitle?.contains("Rain") == true, "Auto-Mix queues the following track (\(am.nextTitle ?? "–"))")
         am.stop()
         if !shot { snapshot(out, &report) }
+
+        // ---------- Rekordbox / Traktor / Serato imports (same fixtures as the Electron tests) ----------
+        if let dir = env["DJBOX_SELFTEST_IMPORT"] {
+            let night = model.tracks.first { $0.title.contains("Night Drive") }
+            do {
+                let rb = try LibraryImport.rekordbox(URL(fileURLWithPath: dir + "/rekordbox.xml"))
+                check(rb.tracks.count == 3 && rb.tracks.filter(\.exists).count == 2, "Rekordbox XML: 3 tracks, missing file detected")
+                let st = model.applyImport(rb)
+                report["importRekordbox"] = st.summary
+                let n = night.flatMap { model.track($0.id) }
+                check(st.updated == 2 && st.missing == 1 && n?.importGrid?.bpm == 124 && n?.camelot == "8A",
+                      "Rekordbox: tracks matched by path, beat grid + key taken over")
+                check(n?.hotCues[3]?.t == 52.6 && n?.hotCues[3]?.color == "#e62828", "Rekordbox: hot cue D with colour")
+                if let n, let a = model.store.loadAnalysis(n.id) {
+                    check(abs(a.firstBeat - 0.348) < 0.002 && a.bpm == 124, "Rekordbox grid normalised into the analysis (first beat \(String(format: "%.3f", a.firstBeat)))")
+                }
+                check(model.playlists.contains { $0.name == "Rekordbox: Gigs / Friday Warmup" && $0.trackIds.count == 2 }, "Rekordbox: playlist inside folder")
+            } catch { check(false, "Rekordbox import: \(error)") }
+            do {
+                let tr = try LibraryImport.traktor(URL(fileURLWithPath: dir + "/collection.nml"))
+                let st = model.applyImport(tr)
+                report["importTraktor"] = st.summary
+                let s = model.tracks.first { $0.title.contains("Sunrise") }
+                check(tr.tracks.count == 2 && st.updated == 2, "Traktor NML: 2 tracks from VOLUME/DIR/FILE")
+                check(s?.hotCues[1]?.t == 15 && s?.hotCues[1]?.name == "Break" && s?.hotCues[2]?.t == 30, "Traktor: hot cue + loop (CUE_V2)")
+                check(model.playlists.contains { $0.name == "Traktor: Peak Time" && $0.trackIds.count == 2 } && !model.playlists.contains { $0.name.contains("_RECORDINGS") },
+                      "Traktor: playlist, system playlists skipped")
+            } catch { check(false, "Traktor import: \(error)") }
+            do {
+                let se = try LibraryImport.serato([(dir + "/_Serato_", "/")])
+                let st = model.applyImport(se)
+                report["importSerato"] = st.summary
+                check(se.tracks.first?.camelot == "8A" && se.tracks.first?.bpm == 124 && se.tracks.first?.exists == true, "Serato: database V2 (UTF-16 tags)")
+                check(model.playlists.contains { $0.name == "Serato: House / Deep" }, "Serato: subcrate House%%Deep")
+                if let mp3 = se.tracks.first(where: { $0.path.hasSuffix(".mp3") }) {
+                    check(mp3.cues.count == 2 && mp3.cues[0].t == 1.875 && mp3.cues[0].color == "#cc0000" && mp3.cues[1].num == 4 && mp3.cues[1].name == "Drop",
+                          "Serato: cue points from the \"Serato Markers2\" ID3 tag")
+                }
+            } catch { check(false, "Serato import: \(error)") }
+        }
+
+        // ---------- Ableton Link: app session + a second peer in the network ----------
+        let link = model.link!
+        let m = model.master
+        report["linkMaster"] = m?.name ?? "-"
+        link.setEnabled(true)
+        await sleep(1.5)
+        let ext = LinkPeer(bpm: 133)
+        ext.start()
+        waited = 0
+        while waited < 8 && !(ext.numPeers == 1 && link.peers == 1) { await sleep(0.1); waited += 0.1 }
+        check(ext.numPeers == 1 && link.peers == 1, "Link: peers discover each other (\(ext.numPeers)/\(link.peers))")
+        waited = 0
+        while waited < 5 && abs(ext.bpm - (m?.currentBpm() ?? 0)) > 0.05 { await sleep(0.1); waited += 0.1 }
+        check(abs(ext.bpm - (m?.currentBpm() ?? 0)) < 0.05, "Link: new peer joins the DJBOX session at the deck tempo (\(String(format: "%.2f", ext.bpm)))")
+        await sleep(1.0)
+        if let p = link.peer {
+            let t = LinkPeer.nowMicros()
+            var d = (ext.beatAt(host: t) - p.beatAt(host: t)).truncatingRemainder(dividingBy: 4)
+            if d > 2 { d -= 4 }; if d < -2 { d += 4 }
+            report["linkPeerPhase"] = d
+            check(abs(d) < 0.01, "Link: session beat identical on both peers (\(String(format: "%.2f", d * 60000 / ext.bpm)) ms)")
+        }
+        let pe = link.phaseError() ?? 9
+        report["linkDeckPhase"] = pe
+        check(abs(pe) < 0.06, "Link: master deck on the session grid (\(String(format: "%.1f", pe * 60000 / ext.bpm)) ms)")
+        ext.setTempo(126)
+        waited = 0
+        while waited < 4 && abs((m?.currentBpm() ?? 0) - 126) > 0.05 { await sleep(0.1); waited += 0.1 }
+        check(abs((m?.currentBpm() ?? 0) - 126) < 0.05, "Link: deck follows a tempo change from the network (\(String(format: "%.2f", m?.currentBpm() ?? 0)))")
+        m?.setPitch((m?.pitch ?? 0) + 0.1)          // DJ moves the pitch fader
+        let want = m?.currentBpm() ?? 0
+        waited = 0
+        while waited < 3 && abs(ext.bpm - want) > 0.05 { await sleep(0.1); waited += 0.1 }
+        check(abs(ext.bpm - want) < 0.05, "Link: pitch fader change reaches the other peer (\(String(format: "%.2f", ext.bpm)))")
+        ext.stop()
+        waited = 0
+        while waited < 3 && link.peers != 0 { await sleep(0.1); waited += 0.1 }
+        check(link.peers == 0, "Link: bye-bye removes the peer")
+        link.setEnabled(false)
 
         report["checks"] = checks
         let failed = checks.filter { !($0["ok"] as? Bool ?? false) }.count
