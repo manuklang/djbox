@@ -52,6 +52,8 @@ struct DJBOXNativeApp: App {
                 Button("Ableton Link an/aus") { model.link.toggle() }.keyboardShortcut("l", modifiers: [.command, .shift])
             }
             CommandMenu("Controller") {
+                Button("MIDI-Learn …") { model.showMIDILearn = true }.keyboardShortcut("k", modifiers: [.command, .shift])
+                Divider()
                 Toggle("DDJ-GRV6: Tempo-Fader umkehren", isOn: $model.grv6InvertTempo)
                 Button("MIDI-Geräte neu suchen") { model.midi?.scan() }
             }
@@ -64,13 +66,13 @@ struct DJBOXNativeApp: App {
 enum SelfTest {
     static func sleep(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1e9)) }
 
-    static func snapshot(_ out: URL, _ report: inout [String: Any]) {
-        guard let win = NSApp.windows.first(where: { $0.isVisible }), let view = win.contentView,
+    static func snapshot(_ out: URL, _ report: inout [String: Any], name: String = "native-screenshot.png") {
+        guard let win = NSApp.keyWindow ?? NSApp.windows.first(where: { $0.isVisible }), let view = win.contentView,
               let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
         view.cacheDisplay(in: view.bounds, to: rep)
         if let png = rep.representation(using: .png, properties: [:]) {
-            try? png.write(to: out.appendingPathComponent("native-screenshot.png"))
-            report["screenshot"] = true
+            try? png.write(to: out.appendingPathComponent(name))
+            report[name] = true
         }
     }
 
@@ -156,6 +158,46 @@ enum SelfTest {
             check(!B.isPlaying, "GRV6: PLAY on deck 2 pauses deck B")
             midi.handle(0xB0, 0x0F, 0x40); midi.handle(0xB0, 0x2F, 0x00)       // back to centre
             report["grv6Actions"] = midi.log.count
+        }
+
+        // ---------- MIDI-Learn for any controller ----------
+        if let midi = model.midi {
+            midi.clearAllBindings()
+            midi.startLearning("mixerA.low")
+            midi.handle(0x89, 0x10, 0x00, from: 4242)                 // note-off: ignored while learning
+            midi.handle(0xB9, 0x10, 0x40, from: 4242)                 // CC 16 on channel 10 -> learned
+            check(midi.learnTarget == nil && midi.binding(for: "mixerA.low") == "cc:9:16", "MIDI-Learn: CC assigned to EQ Low A")
+            midi.handle(0xB9, 0x10, 0x40, from: 4242)                 // picks up at the current value (soft takeover)
+            midi.handle(0xB9, 0x10, 0x00, from: 4242)
+            check(A.low < 0.01, "MIDI-Learn: learned knob drives EQ Low A (\(String(format: "%.2f", A.low)))")
+            midi.handle(0xB9, 0x10, 0x40, from: 4242)
+            midi.startLearning("deckB.play")
+            midi.handle(0x99, 0x24, 0x7F, from: 4242)
+            let wasPlaying = B.isPlaying
+            midi.handle(0x99, 0x24, 0x7F, from: 4242); midi.handle(0x89, 0x24, 0x00, from: 4242)
+            check(B.isPlaying != wasPlaying, "MIDI-Learn: learned pad toggles Play B")
+            if B.isPlaying != wasPlaying { midi.handle(0x99, 0x24, 0x7F, from: 4242) }
+            midi.startLearning("deckA.hotcue3")
+            midi.handle(0x99, 0x26, 0x7F, from: 4242)
+            midi.handle(0x99, 0x26, 0x7F, from: 4242)
+            check(A.hotCues[2] != nil, "MIDI-Learn: learned pad sets hot cue C")
+            midi.startLearning("mixer.crossfader")
+            midi.handle(0x99, 0x30, 0x7F, from: 4242)                 // a note can't drive a fader
+            check(midi.learnTarget == "mixer.crossfader", "MIDI-Learn: fader ignores note messages while learning")
+            midi.handle(0xE9, 0x00, 0x40, from: 4242)                 // pitch bend centre -> learned
+            midi.handle(0xE9, 0x00, 0x40, from: 4242)
+            midi.handle(0xE9, 0x7F, 0x7F, from: 4242)
+            check(model.crossfader > 0.99, "MIDI-Learn: 14-bit pitch bend drives the crossfader")
+            midi.handle(0xE9, 0x00, 0x40, from: 4242)
+            midi.handle(0x97, 0x04, 0x7F, from: 4242)                 // GRV6 pad message from another device: no effect
+            check(A.hotCues[4] == nil, "MIDI-Learn: GRV6 mapping only reacts to the GRV6 itself")
+            let saved = MIDILearn.Map.load(model.store.root.appendingPathComponent("midi-learn.json"))
+            check(saved.bindings.count == 4 && saved.bindings["pb:9"]?.target == "mixer.crossfader", "MIDI-Learn: mapping saved (\(saved.bindings.count) entries)")
+            model.showMIDILearn = true
+            await sleep(0.6)
+            snapshot(out, &report, name: "native-midi-learn.png")
+            model.showMIDILearn = false
+            await sleep(0.3)
         }
 
         // ---------- Auto-Mix: smart pick + bass-swap blend ----------

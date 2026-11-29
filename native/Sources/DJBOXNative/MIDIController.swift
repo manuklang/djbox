@@ -1,4 +1,5 @@
 import Foundation
+import AppKit
 import CoreMIDI
 import Combine
 import DJBOXCore
@@ -8,14 +9,23 @@ import DJBOXCore
 final class MIDIController: ObservableObject {
     unowned let app: AppModel
     @Published private(set) var deviceName: String?
+    /// All connected MIDI inputs (names).
+    @Published private(set) var devices: [String] = []
+    /// MIDI-Learn: target waiting for the next message.
+    @Published var learnTarget: String?
+    @Published private(set) var learnMap = MIDILearn.Map()
+    /// Last raw messages (MIDI monitor).
+    @Published private(set) var monitor: [String] = []
     let decoder = GRV6.Decoder()
     private let takeover = SoftTakeover()
 
     private var client = MIDIClientRef()
     private var inPort = MIDIPortRef()
     private var outPort = MIDIPortRef()
-    private var source = MIDIEndpointRef()
+    private var source = MIDIEndpointRef()          // DDJ-GRV6 input
     private var dest = MIDIEndpointRef()
+    private var connected: Set<MIDIEndpointRef> = []
+    private var mapURL: URL { app.store.root.appendingPathComponent("midi-learn.json") }
 
     private var shift = [false, false, false, false]
     private var fxTargets = [0]
@@ -32,6 +42,7 @@ final class MIDIController: ObservableObject {
     init(app: AppModel) {
         self.app = app
         decoder.invertTempo = app.grv6InvertTempo
+        learnMap = MIDILearn.Map.load(app.store.root.appendingPathComponent("midi-learn.json"))
         setup()
     }
 
@@ -42,7 +53,8 @@ final class MIDIController: ObservableObject {
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.scan() } }
         }
         guard status == noErr else { return }
-        MIDIInputPortCreateWithProtocol(client, "DJBOX In" as CFString, ._1_0, &inPort) { [weak self] list, _ in
+        MIDIInputPortCreateWithProtocol(client, "DJBOX In" as CFString, ._1_0, &inPort) { [weak self] list, refCon in
+            let src = MIDIEndpointRef(truncatingIfNeeded: Int(bitPattern: refCon))
             var msgs: [(UInt8, UInt8, UInt8)] = []
             for packet in list.unsafeSequence() {
                 let count = Int(packet.pointee.wordCount)
@@ -55,7 +67,7 @@ final class MIDIController: ObservableObject {
                 }
             }
             guard !msgs.isEmpty else { return }
-            DispatchQueue.main.async { MainActor.assumeIsolated { for m in msgs { self?.handle(m.0, m.1, m.2) } } }
+            DispatchQueue.main.async { MainActor.assumeIsolated { for m in msgs { self?.handle(m.0, m.1, m.2, from: src) } } }
         }
         MIDIOutputPortCreate(client, "DJBOX Out" as CFString, &outPort)
         scan()
@@ -72,25 +84,28 @@ final class MIDIController: ObservableObject {
 
     func scan() {
         var src = MIDIEndpointRef(), dst = MIDIEndpointRef()
+        var all: [MIDIEndpointRef: String] = [:]
         for i in 0..<MIDIGetNumberOfSources() {
             let e = MIDIGetSource(i)
-            if GRV6.matches(Self.name(e)) { src = e; break }
+            let n = Self.name(e)
+            all[e] = n
+            if src == 0 && GRV6.matches(n) { src = e }
         }
         for i in 0..<MIDIGetNumberOfDestinations() {
             let e = MIDIGetDestination(i)
             if GRV6.matches(Self.name(e)) { dst = e; break }
         }
-        if src != source {
-            if source != 0 { MIDIPortDisconnectSource(inPort, source) }
-            source = src
-            if src != 0 {
-                MIDIPortConnectSource(inPort, src, nil)
-                app.showToast("DDJ-GRV6 verbunden")
-            }
+        for e in connected where all[e] == nil { MIDIPortDisconnectSource(inPort, e); connected.remove(e) }
+        for (e, _) in all where !connected.contains(e) {
+            MIDIPortConnectSource(inPort, e, UnsafeMutableRawPointer(bitPattern: Int(e)))
+            connected.insert(e)
         }
+        if src != source && src != 0 { app.showToast("DDJ-GRV6 verbunden") }
+        source = src
         dest = dst
         led.removeAll()
-        deviceName = src != 0 ? "DDJ-GRV6" : nil
+        devices = all.values.sorted()
+        deviceName = src != 0 ? "DDJ-GRV6" : (all.isEmpty ? nil : (all.count == 1 ? all.values.first! : "\(all.count) MIDI-Geräte"))
     }
 
     private func send(_ status: UInt8, _ d1: UInt8, _ value: UInt8) {
@@ -110,7 +125,26 @@ final class MIDIController: ObservableObject {
 
     // MARK: - mapping
 
-    func handle(_ status: UInt8, _ d1: UInt8, _ d2: UInt8) {
+    /// `from`: source endpoint (0 = injected, treated as the DDJ-GRV6 when no other device is known).
+    func handle(_ status: UInt8, _ d1: UInt8, _ d2: UInt8, from src: MIDIEndpointRef = 0) {
+        if let m = MIDILearn.parse(status, d1, d2) {
+            monitor.insert(String(format: "%02X %02X %02X  %@", status, d1, d2, MIDILearn.describe(m.key)), at: 0)
+            if monitor.count > 12 { monitor.removeLast() }
+            if let tid = learnTarget, let target = MIDILearn.targetById[tid] {
+                if let b = MIDILearn.learn(m, for: target) {
+                    learnMap.assign(m.key, b)
+                    learnMap.save(mapURL)
+                    learnTarget = nil
+                    app.showToast("„\(target.title)“ (\(target.group)) → \(MIDILearn.describe(m.key))")
+                }
+                return
+            }
+            if let b = learnMap.bindings[m.key], let target = MIDILearn.targetById[b.target] {
+                if let e = MIDILearn.event(m, b, kind: target.kind) { perform(target, e) }
+                return
+            }
+        }
+        guard src == 0 || src == source else { return }      // dedicated mapping only for the GRV6
         guard let a = decoder.decode(status, d1, d2) else { return }
         log.append(a)
         if log.count > 60 { log.removeFirst() }
@@ -184,6 +218,91 @@ final class MIDIController: ObservableObject {
         case let .fxAmount(v): for i in fxTargets { decks[i].fxAmount = v }
         case let .shift(ch, on): shift[ch] = on
         case .none: break
+        }
+    }
+
+    // MARK: - MIDI-Learn
+
+    func startLearning(_ id: String) { learnTarget = learnTarget == id ? nil : id }
+    func clearBinding(_ id: String) { learnMap.remove(target: id); learnMap.save(mapURL) }
+    func clearAllBindings() { learnMap = MIDILearn.Map(); learnMap.save(mapURL) }
+    func binding(for id: String) -> String? { learnMap.key(for: id) }
+
+    private func perform(_ t: MIDILearn.Target, _ e: MIDILearn.Event) {
+        let parts = t.id.split(separator: ".")
+        guard parts.count == 2 else { return }
+        let scope = String(parts[0]), name = String(parts[1])
+        let decks = app.decks
+        let di: Int? = scope.hasSuffix("A") ? 0 : scope.hasSuffix("B") ? 1 : nil
+        if case let .value(v) = e {
+            if let i = di {
+                let d = decks[i]
+                let id = t.id
+                switch name {
+                case "pitch": if takeover.accept(id, hw: v, current: (d.pitch + 1) / 2) { d.setPitch(v * 2 - 1) }
+                case "trim": setRange(id, d, \.trim, v)
+                case "high": setRange(id, d, \.high, v)
+                case "mid": setRange(id, d, \.mid, v)
+                case "low": setRange(id, d, \.low, v)
+                case "fader": setRange(id, d, \.fader, v)
+                case "fxAmount": setRange(id, d, \.fxAmount, v)
+                case "filter": if takeover.accept(id, hw: v, current: (d.filter + 1) / 2) { d.filter = v * 2 - 1 }
+                default: break
+                }
+            } else if t.id == "mixer.crossfader" {
+                if takeover.accept(t.id, hw: v, current: (app.crossfader + 1) / 2) { app.crossfader = v * 2 - 1 }
+            } else if t.id == "master.volume" {
+                if takeover.accept(t.id, hw: v, current: app.masterVolume) { app.masterVolume = v }
+            }
+            return
+        }
+        if case let .delta(n) = e {
+            if t.id == "library.browse" { app.moveSelection(n) }
+            else if let i = di, name == "jog" { turn(i, n * 4, .bend) }
+            return
+        }
+        let press = e == .press
+        if let i = di {
+            let d = decks[i]
+            switch name {
+            case "cue": if press { d.cueDown() } else { d.cueUp(); app.persist(d) }
+            case "bendDown": d.setBend(press ? -0.04 : 0)
+            case "bendUp": d.setBend(press ? 0.04 : 0)
+            default:
+                guard press else { return }
+                switch name {
+                case "play": app.togglePlay(d)
+                case "sync": app.toggleSync(d)
+                case "master": app.setMaster(d)
+                case "keylock": d.keylock.toggle()
+                case "tempoRange": d.cycleRange()
+                case "quantize": d.quantize.toggle()
+                case "loop": d.autoLoop()
+                case "loopHalf": d.resizeLoop(0.5)
+                case "loopDouble": d.resizeLoop(2)
+                case "loopIn": d.loopIn()
+                case "loopOut": d.loopOut()
+                case "reloop": d.reloop()
+                case "jumpBack": d.beatJump(-d.jumpBeats)
+                case "jumpForward": d.beatJump(d.jumpBeats)
+                case "load": if let tr = app.selectedTrack { app.loadTrack(tr, deck: i) }
+                case "fxOn": d.fxOn.toggle()
+                default:
+                    if name.hasPrefix("hotcue"), let k = Int(name.dropFirst(6)), (1...8).contains(k) {
+                        if NSEvent.modifierFlags.contains(.shift) { d.deleteHotCue(k - 1) } else { d.hotCue(k - 1) }
+                        app.persist(d)
+                    }
+                }
+            }
+            return
+        }
+        guard press else { return }
+        switch t.id {
+        case "automix.toggle": app.automix.toggle()
+        case "automix.mixNow": app.automix.mixNow()
+        case "link.toggle": app.link.toggle()
+        case "rec.toggle": app.toggleRecording()
+        default: break
         }
     }
 

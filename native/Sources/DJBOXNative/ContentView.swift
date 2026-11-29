@@ -33,6 +33,7 @@ struct ContentView: View {
             }
         }
         .animation(.easeOut(duration: 0.2), value: model.toast)
+        .sheet(isPresented: $model.showMIDILearn) { if let midi = model.midi { MIDILearnView(midi: midi) } }
         .onAppear { installKeys() }
         .onDisappear { if let m = keyMonitor { NSEvent.removeMonitor(m) } }
     }
@@ -116,17 +117,25 @@ struct TopBar: View {
 }
 
 struct ControllerChip: View {
+    @EnvironmentObject var model: AppModel
     @ObservedObject var midi: MIDIController
     var body: some View {
-        HStack(spacing: 5) {
-            Circle().fill(midi.deviceName != nil ? Theme.green : Theme.text3.opacity(0.5)).frame(width: 7, height: 7)
-            Text(midi.deviceName ?? "MIDI –").font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(midi.deviceName != nil ? Theme.text : Theme.text3)
+        Button { model.showMIDILearn = true } label: {
+            HStack(spacing: 5) {
+                Circle().fill(midi.deviceName != nil ? Theme.green : Theme.text3.opacity(0.5)).frame(width: 7, height: 7)
+                Text(midi.deviceName ?? "MIDI –").font(.system(size: 10, weight: .semibold)).lineLimit(1)
+                    .foregroundStyle(midi.deviceName != nil ? Theme.text : Theme.text3)
+                if !midi.learnMap.bindings.isEmpty {
+                    Text("\(midi.learnMap.bindings.count)").font(.system(size: 9, weight: .heavy, design: .monospaced)).foregroundStyle(Theme.orange)
+                }
+            }
+            .padding(.horizontal, 8).frame(height: 22).frame(maxWidth: 150)
+            .background(Capsule().fill(Color(hex: "0b0d12")))
+            .overlay(Capsule().stroke(Theme.line))
         }
-        .padding(.horizontal, 8).frame(height: 22)
-        .background(Capsule().fill(Color(hex: "0b0d12")))
-        .overlay(Capsule().stroke(Theme.line))
-        .help("MIDI: AlphaTheta DDJ-GRV6 wird automatisch erkannt")
+        .buttonStyle(.plain)
+        .fixedSize()
+        .help("MIDI: DDJ-GRV6 wird automatisch erkannt · Klick öffnet MIDI-Learn für jeden anderen Controller")
     }
 }
 

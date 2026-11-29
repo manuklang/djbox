@@ -27,7 +27,7 @@ Zusätzlich gibt es eine **native macOS-App in Swift** (SwiftUI + AVAudioEngine)
 - **AlphaTheta DDJ-GRV6** über CoreMIDI: wird automatisch erkannt (auch beim Einstecken), gleiches Mapping wie die Electron-Version inkl. 14-Bit-Mixer, Soft Takeover, Jog-Scratch/Bend, Pads (Hot Cue, Beat Jump, Beat Loop), Beat FX und LED-Rückmeldung (Play/Cue/Sync/Loop/Pads/VU). Menü *Controller*: Tempo-Fader umkehren
 - **Ableton Link** (eigene Swift-Implementierung des Link-Protokolls auf BSD-Sockets, kompatibel mit Live, Traktor, Rekordbox, iOS-Apps und der Electron-Version): Master-Deck folgt Tempo und Takt der Session, Pitch-Änderungen gehen ins Netz; Taste **LINK** oben (⌘⇧L)
 - **Bibliothek importieren** aus Rekordbox (XML), Traktor (collection.nml, wird automatisch gefunden) und Serato (database V2, Crates, Cue-Punkte aus „Serato Markers2“): Beatgrids, Tonarten, Hot Cues mit Farben, Memory-Cues, Loops, Bewertungen und Playlists
-- Noch nicht in der Swift-Version: MIDI-Learn für beliebige Controller – das gibt es in der Electron-Version
+- **MIDI-Learn für jeden Controller**: alle angeschlossenen MIDI-Geräte werden erkannt; im Fenster *MIDI-Learn* (Klick auf die MIDI-Anzeige oben oder ⌘⇧K) Funktion wählen, „Lernen“, Regler bewegen – fertig. Über 70 Funktionen (Transport, Hot Cues, Loops, Beat Jump, Pitch, Jog, EQ/Filter/Fader, Crossfader, FX, Browse/Load, Auto-Mix, Link, Aufnahme), Fader per CC oder 14-Bit-Pitch-Bend, Encoder (Zweierkomplement oder um 64 zentriert) werden automatisch erkannt, Soft Takeover, MIDI-Monitor; die Zuweisungen werden gespeichert
 
 Bauen: `cd native && swift test && bash build-app.sh` (Xcode 16+). Der Workflow „Build native Swift app“ testet jede Änderung inklusive Selbsttest der fertigen App auf einem Mac.
 

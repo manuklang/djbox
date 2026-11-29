@@ -38,6 +38,7 @@ final class AppModel: ObservableObject {
     private(set) var midi: MIDIController?
     private(set) var link: LinkSync!
     @Published var importing: String?
+    @Published var showMIDILearn = false
 
     private var queue: [String] = []
     private var analyzing = false

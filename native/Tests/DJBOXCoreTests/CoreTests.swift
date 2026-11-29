@@ -387,3 +387,45 @@ final class LinkTests: XCTestCase {
         XCTAssertTrue(wait(3) { js()?.peers == 0 }, "JS peer drops the Swift peer after bye-bye")
     }
 }
+
+final class MIDILearnTests: XCTestCase {
+    func testParseLearnAndEvents() {
+        let cc = MIDILearn.parse(0xB2, 7, 100)!
+        XCTAssertEqual(cc.key, "cc:2:7")
+        XCTAssertEqual(MIDILearn.describe(cc.key), "CC 7 · Kanal 3")
+        let fader = MIDILearn.targetById["mixerA.fader"]!
+        let b = MIDILearn.learn(cc, for: fader)!
+        XCTAssertEqual(MIDILearn.event(cc, b, kind: .range), .value(100.0 / 127))
+        XCTAssertNil(MIDILearn.learn(MIDILearn.parse(0x90, 36, 127)!, for: fader))           // note can't drive a fader
+        XCTAssertNil(MIDILearn.learn(MIDILearn.parse(0x90, 36, 0)!, for: MIDILearn.targetById["deckA.play"]!)) // note-off ignored
+        let pb = MIDILearn.parse(0xE0, 0x7F, 0x7F)!
+        XCTAssertEqual(pb.key, "pb:0")
+        XCTAssertEqual(MIDILearn.event(pb, MIDILearn.Binding(target: "mixer.crossfader"), kind: .range), .value(1))
+        let cue = MIDILearn.Binding(target: "deckA.cue")
+        XCTAssertEqual(MIDILearn.event(MIDILearn.parse(0x90, 1, 127)!, cue, kind: .hold), .press)
+        XCTAssertEqual(MIDILearn.event(MIDILearn.parse(0x80, 1, 0)!, cue, kind: .hold), .release)
+        XCTAssertNil(MIDILearn.event(MIDILearn.parse(0x80, 1, 0)!, cue, kind: .button))
+        // relative encoders: two's complement vs. centred on 64
+        let browse = MIDILearn.targetById["library.browse"]!
+        let twos = MIDILearn.learn(MIDILearn.parse(0xB0, 20, 1)!, for: browse)!
+        XCTAssertEqual(twos.mode, .twos)
+        XCTAssertEqual(MIDILearn.event(MIDILearn.parse(0xB0, 20, 127)!, twos, kind: .relative), .delta(-1))
+        let c64 = MIDILearn.learn(MIDILearn.parse(0xB0, 21, 65)!, for: browse)!
+        XCTAssertEqual(c64.mode, .center64)
+        XCTAssertEqual(MIDILearn.event(MIDILearn.parse(0xB0, 21, 63)!, c64, kind: .relative), .delta(-1))
+    }
+
+    func testMapAssignAndPersist() throws {
+        var m = MIDILearn.Map()
+        m.assign("cc:0:7", MIDILearn.Binding(target: "mixerA.fader"))
+        m.assign("cc:0:8", MIDILearn.Binding(target: "mixerA.fader"))      // re-learn moves the control
+        m.assign("cc:0:8", MIDILearn.Binding(target: "mixerB.fader"))      // a key drives one control
+        XCTAssertEqual(m.bindings.count, 1)
+        XCTAssertEqual(m.key(for: "mixerB.fader"), "cc:0:8")
+        XCTAssertNil(m.key(for: "mixerA.fader"))
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("midi-\(UUID().uuidString).json")
+        m.save(url)
+        XCTAssertEqual(MIDILearn.Map.load(url), m)
+        XCTAssertEqual(Set(MIDILearn.targets.map(\.id)).count, MIDILearn.targets.count)   // unique ids
+    }
+}
