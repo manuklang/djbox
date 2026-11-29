@@ -144,12 +144,10 @@ struct DeckView: View {
             }
             HStack(spacing: 4) {
                 Button { deck.resizeLoop(0.5) } label: { Text("½").fixedSize() }
-                Button(loopLabel) { deck.autoLoop() }.buttonStyle(DJButtonStyle(active: deck.loop.on, color: Theme.green))
+                Button { deck.autoLoop() } label: { Text(loopLabel).fixedSize() }.buttonStyle(DJButtonStyle(active: deck.loop.on, color: Theme.green))
                 Button { deck.resizeLoop(2) } label: { Text("2×").fixedSize() }
                 Button { deck.loopIn() } label: { Text("IN").fixedSize() }.help("Loop In")
                 Button { deck.loopOut() } label: { Text("OUT").font(.system(size: 9, weight: .bold)).fixedSize() }.help("Loop Out")
-                Button { deck.reloop() } label: { Image(systemName: deck.loop.on ? "xmark" : "repeat").font(.system(size: 9, weight: .bold)) }
-                    .buttonStyle(DJButtonStyle(active: deck.loop.on, color: Theme.green)).help(deck.loop.on ? "Loop verlassen" : "Reloop")
             }.buttonStyle(DJButtonStyle())
             HStack(spacing: 4) {
                 Button("◀") { deck.beatJump(-deck.jumpBeats) }
@@ -158,6 +156,8 @@ struct DeckView: View {
                     deck.jumpBeats = j[((j.firstIndex(of: deck.jumpBeats) ?? 2) + 1) % j.count]
                 }
                 Button("▶") { deck.beatJump(deck.jumpBeats) }
+                Button { deck.reloop() } label: { Image(systemName: deck.loop.on ? "xmark" : "repeat").font(.system(size: 9, weight: .bold)) }
+                    .buttonStyle(DJButtonStyle(active: deck.loop.on, color: Theme.green)).help(deck.loop.on ? "Loop verlassen" : "Reloop")
                 Button("Q") { deck.quantize.toggle() }.buttonStyle(DJButtonStyle(active: deck.quantize, color: Color(hex: "5b6cff"), textOnActive: .white))
                 Button("⏏") { if !deck.isPlaying { deck.unload() } }
             }.buttonStyle(DJButtonStyle())
