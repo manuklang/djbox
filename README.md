@@ -181,3 +181,7 @@ node scripts/e2e.mjs             # startet die echte App und testet Import, Play
 - Zwei Decks (keine 4-Deck-Ansicht), keine Stems, kein Streaming-Dienst
 - Fertiges Controller-Mapping bisher nur für den DDJ-GRV6; andere Controller per MIDI-Learn
 - Kopfhörer-Cue nutzt ein zweites Ausgabegerät (Multikanal-Interfaces mit Kanal 3/4 werden noch nicht direkt angesprochen)
+
+## Lizenz
+
+MIT – siehe [LICENSE](LICENSE). © 2026 Manuel Michel
