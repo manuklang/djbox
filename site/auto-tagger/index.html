@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="de" data-en-title="Auto-Tagger: tags and covers for DJ tracks">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auto-Tagger: Tags und Cover für DJ-Tracks</title>
+<meta name="description" content="Ergänzt Titel, Label, Genre, BPM, Tonart und Cover deiner DJ-Tracks aus Beatport, Bandcamp und weiteren Quellen. Für macOS, verbunden mit DJBOX.">
+<meta name="theme-color" content="#272645">
+<link rel="canonical" href="https://manuklang.github.io/djbox/auto-tagger/">
+<meta property="og:title" content="Auto-Tagger: Tags und Cover für DJ-Tracks">
+<meta property="og:description" content="Ergänzt Titel, Label, Genre, BPM, Tonart und Cover deiner DJ-Tracks aus Beatport, Bandcamp und weiteren Quellen. Für macOS, verbunden mit DJBOX.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://manuklang.github.io/djbox/auto-tagger/">
+<meta property="og:image" content="https://manuklang.github.io/djbox/assets/screens/og-auto-tagger.jpg">
+<link rel="icon" href="../assets/icon-auto-tagger.png" type="image/png">
+<link rel="stylesheet" href="../style.css">
+<script src="../site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#inhalt" data-en="Skip to content">Zum Inhalt</a>
+<main id="inhalt">
+  <section class="hero">
+    <div class="width top">
+      <div class="apps">
+        <a href="../"><img src="../assets/icon-djbox.png" width="28" height="28" alt="">DJBOX</a>
+        <a href="./" aria-current="page"><img src="../assets/icon-auto-tagger.png" width="28" height="28" alt="">Auto-Tagger</a>
+      </div>
+      <nav aria-label="Seite">
+        <a href="#funktionen" data-en="Features">Funktionen</a>
+        <a href="#verbindung" data-en="Connection">Verbindung</a>
+        <a href="#installieren" data-en="Install">Installieren</a>
+        <a href="https://github.com/manuklang/auto-tagger-">GitHub</a>
+      </nav>
+      <button class="lang" type="button">English</button>
+    </div>
+    <div class="width">
+      <div class="tagger-hero">
+        <div class="hero-text">
+          <h1 data-en="Turn file names into proper tracks">Aus Dateinamen werden ordentliche Tracks</h1>
+          <p data-en="&lt;span class=&quot;nb&quot;&gt;Auto-Tagger&lt;/span&gt; looks up title, artist, label, genre, BPM, key and cover for your files. You see every suggestion before it is written to the file."><span class="nb">Auto-Tagger</span> sucht zu deinen Dateien Titel, Künstler, Label, Genre, BPM, Tonart und Cover. Du siehst jeden Vorschlag, bevor er in die Datei geschrieben wird.</p>
+          <div class="actions">
+            <a class="button" href="https://github.com/manuklang/auto-tagger-/releases/latest" data-en="Download Auto-Tagger">Auto-Tagger laden</a>
+            <a href="https://github.com/manuklang/auto-tagger-" data-en="Source code on GitHub">Quellcode auf GitHub</a>
+          </div>
+          <p class="small" data-en="Free. macOS 26 or later, for Apple silicon.">Kostenlos. Ab macOS 26, für Apple-Chips.</p>
+        </div>
+        <div class="demo" id="demo">
+          <header aria-live="polite">
+            <div class="cover"><svg viewBox="0 0 104 104" aria-hidden="true"><rect width="104" height="104" fill="#3c3abe"/><circle cx="74" cy="34" r="46" fill="#c22e87"/><path d="M0 104V70l52-26 52 40v20z" fill="#101032"/><circle cx="34" cy="34" r="11" fill="#8fa6ff"/></svg></div>
+            <div><b id="demo-name">nordlicht_v2 final(1).mp3</b><span id="demo-artist"></span></div>
+          </header>
+          <dl>
+            <div><dt data-en="Label">Label</dt><dd data-value="Hafenklang">?</dd></div>
+            <div><dt data-en="Genre">Genre</dt><dd data-value="Melodic Techno">?</dd></div>
+            <div><dt data-en="BPM">BPM</dt><dd data-value="123">?</dd></div>
+            <div><dt data-en="Key">Tonart</dt><dd data-value="8A">?</dd></div>
+            <div><dt data-en="Released">Erschienen</dt><dd data-value="2026">?</dd></div>
+          </dl>
+          <button class="button dark" type="button" id="demo-button" data-en="Tag it">Taggen</button>
+          <p class="small" style="margin-top:12px;color:var(--ink-2)" data-en="Example with a made-up track.">Beispiel mit einem erfundenen Track.</p>
+        </div>
+      </div>
+      <img class="window" src="../assets/screens/autotagger-pruefen.webp" width="2400" height="1500" alt="Auto-Tagger mit Trackliste und Vorschlägen zum Prüfen" data-en-alt="Auto-Tagger with the track list and suggestions to review" fetchpriority="high">
+    </div>
+  </section>
+
+  <section class="sheet" id="funktionen" aria-labelledby="funktionen-titel">
+    <div class="width">
+      <div class="intro">
+        <h2 id="funktionen-titel" data-en="You decide what goes into the file">Du entscheidest, was in die Datei kommt</h2>
+        <p data-en="A search only creates suggestions. Old and new values sit side by side, and you accept, edit or discard them.">Ein Suchlauf erzeugt nur Vorschläge. Alter und neuer Wert stehen nebeneinander, und du nimmst sie an, änderst sie oder verwirfst sie.</p>
+      </div>
+
+      <article class="show">
+        <div class="text">
+          <h3 data-en="Listen before you save">Anhören, bevor du speicherst</h3>
+          <p data-en="Play a track right in the list and jump around its waveform. Cues from Serato, Mixed In Key, rekordbox and DJBOX appear in place, with colours and loops. &lt;span class=&quot;nb&quot;&gt;Auto-Tagger&lt;/span&gt; only displays them and leaves them unchanged.">Spiel den Track direkt in der Liste und spring über die Wellenform. Cues aus Serato, Mixed In Key, rekordbox und DJBOX erscheinen an ihrer Stelle, mit Farbe und Loop. <span class="nb">Auto-Tagger</span> zeigt sie nur an und lässt sie unverändert.</p>
+        </div>
+        <img class="window" src="../assets/screens/autotagger-player.webp" width="2400" height="1500" alt="Player mit Wellenform und Cue-Punkten" data-en-alt="Player with waveform and cue points" loading="lazy">
+      </article>
+
+      <article class="side">
+        <div>
+          <h3 data-en="Your sources, in your order">Deine Quellen, deine Reihenfolge</h3>
+          <p data-en="Beatport, Bandcamp, Deezer, iTunes and MusicBrainz work without an account. Add Discogs and Spotify with your own access. The first source with a confident match wins.">Beatport, Bandcamp, Deezer, iTunes und MusicBrainz funktionieren ohne Konto. Discogs und Spotify kommen mit deinem eigenen Zugang dazu. Die erste Quelle mit einem sicheren Treffer gewinnt.</p>
+        </div>
+        <img class="window" src="../assets/screens/autotagger-plattformen.webp" width="1400" height="1120" alt="Plattformen in sortierbarer Reihenfolge" data-en-alt="Platforms in an order you can change" loading="lazy">
+      </article>
+
+      <article class="side flip">
+        <div>
+          <h3 data-en="Better not found than tagged wrong">Lieber nicht gefunden als falsch getaggt</h3>
+          <p data-en="Set how closely a match has to fit and which fields are written. &lt;span class=&quot;nb&quot;&gt;Auto-Tagger&lt;/span&gt; does not touch anything else.">Du stellst ein, wie streng ein Treffer passen muss und welche Felder geschrieben werden. Alles andere fasst <span class="nb">Auto-Tagger</span> nicht an.</p>
+        </div>
+        <img class="window" src="../assets/screens/autotagger-optionen.webp" width="1660" height="1328" alt="Optionen für Felder und Strenge" data-en-alt="Options for fields and strictness" loading="lazy">
+      </article>
+
+      <dl class="list">
+        <div><dt data-en="Checked after saving">Nach dem Speichern geprüft</dt><dd data-en="Every file is read back and compared field by field.">Jede Datei wird neu eingelesen und Feld für Feld verglichen.</dd></div>
+        <div><dt data-en="Undo">Rückgängig</dt><dd data-en="Takes back the last save while the app is open.">Nimmt die letzte Speicherung zurück, solange die App offen ist.</dd></div>
+        <div><dt data-en="Cover tools">Cover-Werkzeuge</dt><dd data-en="Choose your own image, remove the cover or fetch it again.">Eigenes Bild wählen, Cover entfernen oder neu holen.</dd></div>
+        <div><dt data-en="Formats">Formate</dt><dd data-en="MP3, FLAC, AIFF, WAV, M4A/AAC and OGG.">MP3, FLAC, AIFF, WAV, M4A/AAC und OGG.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="link" id="verbindung" aria-labelledby="verbindung-titel">
+    <div class="width">
+      <div class="intro">
+        <h2 id="verbindung-titel" data-en="DJBOX and &lt;span class=&quot;nb&quot;&gt;Auto-Tagger&lt;/span&gt; work together">DJBOX und <span class="nb">Auto-Tagger</span> arbeiten zusammen</h2>
+        <p data-en="Install both and they find each other. There is nothing to set up, and everything stays on your Mac.">Sind beide installiert, finden sie sich von selbst. Du musst nichts einrichten, und alles bleibt auf deinem Mac.</p>
+      </div>
+      <div class="bridge">
+        <div class="end"><img src="../assets/icon-djbox.png" width="96" height="96" alt="">DJBOX</div>
+        <ul class="moves">
+        <li class="right">
+          <p class="from" data-en="From DJBOX to &lt;span class=&quot;nb&quot;&gt;Auto-Tagger&lt;/span&gt;">Von DJBOX zu <span class="nb">Auto-Tagger</span></p>
+          <h3 data-en="Open a track for editing &lt;kbd&gt;⇧⌘T&lt;/kbd&gt;">Track zum Bearbeiten öffnen <kbd>⇧⌘T</kbd></h3>
+          <p data-en="Wrong title or missing cover? Send the selection from DJBOX straight to &lt;span class=&quot;nb&quot;&gt;Auto-Tagger&lt;/span&gt;.">Titel falsch oder Cover fehlt? Schick die Auswahl aus DJBOX direkt in den <span class="nb">Auto-Tagger</span>.</p>
+        </li>
+        <li class="left">
+          <p class="from" data-en="From &lt;span class=&quot;nb&quot;&gt;Auto-Tagger&lt;/span&gt; to DJBOX">Von <span class="nb">Auto-Tagger</span> zu DJBOX</p>
+          <h3 data-en="Saved tags come back">Gespeicherte Tags kommen zurück</h3>
+          <p data-en="Title, artist, album and genre show up in the library, even while the track is playing. If DJBOX was closed, it picks them up at the next start.">Titel, Künstler, Album und Genre erscheinen in der Bibliothek, auch während der Track läuft. War DJBOX geschlossen, übernimmt es sie beim nächsten Start.</p>
+        </li>
+        <li class="left">
+          <p class="from" data-en="From &lt;span class=&quot;nb&quot;&gt;Auto-Tagger&lt;/span&gt; to DJBOX">Von <span class="nb">Auto-Tagger</span> zu DJBOX</p>
+          <h3 data-en="Send new tracks to the collection &lt;kbd&gt;⇧⌘D&lt;/kbd&gt;">Neue Tracks in die Sammlung schicken <kbd>⇧⌘D</kbd></h3>
+          <p data-en="Tagged and ready for DJBOX. A single track loads into an empty deck, and a loaded deck is never replaced.">Fertig getaggt, ab in DJBOX. Ein einzelner Track lädt gleich in ein leeres Deck, ein geladenes Deck wird nie ersetzt.</p>
+        </li>
+        <li class="right">
+          <p class="from" data-en="From DJBOX to &lt;span class=&quot;nb&quot;&gt;Auto-Tagger&lt;/span&gt;">Von DJBOX zu <span class="nb">Auto-Tagger</span></p>
+          <h3 data-en="See your hot cues">Hot Cues im Blick</h3>
+          <p data-en="&lt;span class=&quot;nb&quot;&gt;Auto-Tagger&lt;/span&gt; shows your DJBOX hot cues on the waveform when neither the file nor a rekordbox export has any. It only reads them and never changes them."><span class="nb">Auto-Tagger</span> zeigt deine Hot Cues aus DJBOX auf der Wellenform, wenn weder die Datei noch ein rekordbox-Export Cues enthält. Er liest sie nur und ändert nichts daran.</p>
+        </li>
+        </ul>
+        <div class="end b"><img src="../assets/icon-auto-tagger.png" width="96" height="96" alt="">Auto-Tagger</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="installieren" aria-labelledby="installieren-titel">
+    <div class="width">
+      <div class="get">
+        <div>
+          <h2 id="installieren-titel" data-en="Install &lt;span class=&quot;nb&quot;&gt;Auto-Tagger&lt;/span&gt;"><span class="nb">Auto-Tagger</span> installieren</h2>
+          <p data-en="Download the DMG from GitHub and drag &lt;span class=&quot;nb&quot;&gt;Auto-Tagger&lt;/span&gt; into the Programme (Applications) folder.">Lade das DMG von GitHub und zieh <span class="nb">Auto-Tagger</span> in den Programme-Ordner.</p>
+          <a class="button dark" href="https://github.com/manuklang/auto-tagger-/releases/latest" data-en="Download Auto-Tagger">Auto-Tagger laden</a>
+        </div>
+        <ol class="steps">
+          <li><div><h3 data-en="Allow it once">Einmal freigeben</h3><p data-en="&lt;span class=&quot;nb&quot;&gt;Auto-Tagger&lt;/span&gt; is not notarised by Apple. This command in Terminal lets it start:"><span class="nb">Auto-Tagger</span> ist nicht von Apple notarisiert. Dieser Befehl im Terminal erlaubt den Start:</p><div class="code"><code id="frei">xattr -cr /Applications/Auto-Tagger.app</code><button type="button" data-copy="frei" data-en="Copy">Kopieren</button></div></div></li>
+          <li><div><h3 data-en="Drop your files in">Dateien hineinziehen</h3><p data-en="Single tracks or whole folders, then press “Taggen” (Tag).">Einzelne Tracks oder ganze Ordner, dann „Taggen“ drücken.</p></div></li>
+          <li><div><h3 data-en="Review and save">Prüfen und speichern</h3><p data-en="&lt;kbd&gt;⌘S&lt;/kbd&gt; writes all pending changes.">Mit <kbd>⌘S</kbd> schreibst du alle offenen Änderungen.</p></div></li>
+        </ol>
+      </div>
+      <div class="warn"><p data-en="Back up your music before the first run. &lt;span class=&quot;nb&quot;&gt;Auto-Tagger&lt;/span&gt; writes directly to the original files, and undo only covers the last save.">Sichere deine Musik vor dem ersten Lauf. <span class="nb">Auto-Tagger</span> schreibt direkt in die Originaldateien, und „Rückgängig“ gilt nur für die letzte Speicherung.</p></div>
+    </div>
+  </section>
+</main>
+<script>
+// Beispiel: Die Angaben erscheinen nacheinander; ein zweiter Klick setzt zurück.
+(() => {
+  const demo = document.getElementById("demo"), button = document.getElementById("demo-button");
+  const name = document.getElementById("demo-name"), artist = document.getElementById("demo-artist");
+  const fields = [...demo.querySelectorAll("dd")];
+  let done = false, busy = false;
+  const label = () => { const en = document.documentElement.lang === "en"; button.textContent = done ? (en ? "Start over" : "Von vorn") : (en ? "Tag it" : "Taggen"); };
+  document.addEventListener("languagechange", label);
+  const wait = (ms) => new Promise((r) => setTimeout(r, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : ms));
+  button.addEventListener("click", async () => {
+    if (busy) return;
+    if (done) {
+      done = false; demo.classList.remove("done");
+      name.textContent = "nordlicht_v2 final(1).mp3"; artist.textContent = "";
+      for (const f of fields) { f.textContent = "?"; f.classList.remove("on"); }
+      return label();
+    }
+    busy = true;
+    demo.classList.add("done"); name.textContent = "Nordlicht (Extended Mix)"; artist.textContent = "Mira Falk";
+    for (const f of fields) { await wait(190); f.textContent = f.dataset.value; f.classList.add("on"); }
+    busy = false; done = true; label();
+  });
+})();
+</script>
+<footer class="width">
+  <ul>
+    <li><a href="https://github.com/manuklang/auto-tagger-">GitHub</a></li>
+    <li><a href="https://github.com/manuklang/auto-tagger-/blob/HEAD/CHANGELOG.md" data-en="Changelog">Änderungen</a></li>
+    <li><a href="https://github.com/manuklang/auto-tagger-/issues" data-en="Report a problem">Fehler melden</a></li>
+    
+  </ul>
+  <p data-en="Beatport, Bandcamp, Deezer, iTunes, Discogs, Spotify, MusicBrainz, rekordbox, Serato and Mixed In Key are trademarks of their owners. These apps are not affiliated with them.">Beatport, Bandcamp, Deezer, iTunes, Discogs, Spotify, MusicBrainz, rekordbox, Serato und Mixed In Key sind Marken ihrer Inhaber. Die Programme stehen in keiner Verbindung zu ihnen.</p>
+</footer>
+</body>
+</html>

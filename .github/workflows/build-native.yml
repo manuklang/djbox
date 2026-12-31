@@ -37,7 +37,7 @@ jobs:
           export DJBOX_SELFTEST_IMPORT="$FIX"
           export DJBOX_SELFTEST_TRACKS="$PWD/test-audio/Test Artist - Night Drive (124 Am).wav:$PWD/test-audio/Demo Crew - Sunrise (128 C).wav:$PWD/test-audio/Liquid Unit - Rain (174 Em).aiff"
           set +e
-          "native/dist/DJBOX Native.app/Contents/MacOS/DJBOXNative" > "$OUT/log.txt" 2>&1 &
+          "native/dist/DJBOX.app/Contents/MacOS/DJBOXNative" > "$OUT/log.txt" 2>&1 &
           PID=$!
           for i in $(seq 1 240); do kill -0 $PID 2>/dev/null || break; sleep 1; done
           kill -0 $PID 2>/dev/null && { echo "timeout"; kill $PID; }
@@ -49,7 +49,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: DJBOX-Native-macOS
+          name: DJBOX-Swift-macOS
           path: |
             native/dist/*.dmg
             native/dist/*.zip
@@ -63,5 +63,5 @@ jobs:
           gh release delete native-latest --yes --cleanup-tag || true
           gh release create native-latest native/dist/*.dmg native/dist/*.zip selftest/*.png \
             --prerelease --target "$GITHUB_SHA" \
-            --title "DJBOX Native (Swift) – neuester Build" \
-            --notes "Native SwiftUI/AVAudioEngine-Version, Universal (Apple Silicon + Intel), macOS 14+. Nicht notarisiert – nach dem Kopieren nach /Applications einmal: xattr -cr \"/Applications/DJBOX Native.app\""
+            --title "DJBOX (Swift) – neuester Build" \
+            --notes "Native SwiftUI/AVAudioEngine-Version, Universal (Apple Silicon + Intel), macOS 14+. Nicht notarisiert – nach dem Kopieren nach /Applications einmal: xattr -cr \"/Applications/DJBOX.app\""

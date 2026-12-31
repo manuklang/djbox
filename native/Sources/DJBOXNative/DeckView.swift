@@ -15,12 +15,11 @@ struct DeckView: View {
             header
             OverviewWaveform(deck: deck, accent: accent)
                 .frame(height: 40)
-                .background(RoundedRectangle(cornerRadius: 6).fill(Color(hex: "0b0d12")))
-                .clipShape(RoundedRectangle(cornerRadius: 6))
-                .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.line))
+                .background(Theme.well)
+                .clipShape(.rect(cornerRadius: 10))
             timeBar
-            HStack(alignment: .center, spacing: 10) {
-                transport.frame(width: 74)
+            HStack(alignment: .center, spacing: 8) {
+                transport.frame(width: 66)
                 JogWheel(deck: deck, accent: accent).frame(minWidth: 110, maxWidth: 170, maxHeight: 170)
                 performance
                 tempo.frame(width: 46)
@@ -28,9 +27,9 @@ struct DeckView: View {
             .frame(maxHeight: .infinity)
             fxRow
         }
-        .padding(10)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.panel))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(dropTarget ? accent : Theme.line, style: StrokeStyle(lineWidth: dropTarget ? 2 : 1, dash: dropTarget ? [6] : [])))
+        .padding(12)
+        .background(Theme.panel, in: .rect(cornerRadius: 18))
+        .overlay { if dropTarget { RoundedRectangle(cornerRadius: 18).stroke(accent, style: StrokeStyle(lineWidth: 2, dash: [6])) } }
         .dropDestination(for: String.self) { items, _ in
             guard let id = items.first, let t = model.track(id) else { return false }
             model.loadTrack(t, deck: deck.index)
@@ -40,30 +39,29 @@ struct DeckView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Text(deck.name).font(.system(size: 14, weight: .black)).foregroundStyle(.black)
-                .frame(width: 26, height: 26).background(RoundedRectangle(cornerRadius: 6).fill(accent))
+            Text(deck.name).font(.rubik(16, .semibold)).foregroundStyle(Theme.night)
+                .frame(width: 32, height: 32).background(accent, in: .circle)
             VStack(alignment: .leading, spacing: 1) {
                 Text(deck.loading ? "Lade & analysiere …" : (deck.track?.title ?? "Kein Track geladen"))
-                    .font(.system(size: 14, weight: .semibold)).lineLimit(1)
+                    .font(.rubik(15, .medium)).lineLimit(1)
                     .foregroundStyle(deck.track == nil ? Theme.text3 : Theme.text)
                 Text(deck.track.map { $0.artist.isEmpty ? "—" : $0.artist } ?? "Track aus der Bibliothek hierher ziehen")
-                    .font(.system(size: 12)).foregroundStyle(deck.track == nil ? Theme.text3 : Theme.text2).lineLimit(1)
+                    .font(.rubik(12)).foregroundStyle(deck.track == nil ? Theme.text3 : Theme.text2).lineLimit(1)
             }
             Spacer(minLength: 4)
             VStack(spacing: 0) {
-                Text(deck.analysis?.camelot ?? "–").font(.system(size: 15, weight: .bold, design: .monospaced))
+                Text(deck.analysis?.camelot ?? "–").font(.rubik(15, .semibold))
                     .foregroundStyle(Theme.camelotColor(deck.analysis?.camelot ?? ""))
-                Text(keyLabel).font(.system(size: 10)).foregroundStyle(Theme.text3)
+                Text(keyLabel).font(.rubik(10)).foregroundStyle(Theme.text3)
             }.frame(minWidth: 44)
             VStack(alignment: .trailing, spacing: 0) {
                 Text(deck.bpm() > 0 ? String(format: "%.1f", deck.currentBpm()) : "–")
-                    .font(.system(size: 20, weight: .bold, design: .monospaced))
+                    .font(.rubik(20, .semibold))
                 let pct = (deck.tempoRatio() - 1) * 100
-                Text(String(format: "%@%.2f%%", pct >= 0 ? "+" : "", pct)).font(.system(size: 10, design: .monospaced)).foregroundStyle(Theme.text2)
+                Text(String(format: "%@%.2f%%", pct >= 0 ? "+" : "", pct)).font(.rubik(10)).foregroundStyle(Theme.text2)
             }
             .padding(.horizontal, 8).padding(.vertical, 2)
-            .background(RoundedRectangle(cornerRadius: 6).fill(Color(hex: "0b0d12")))
-            .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.line))
+            .background(Theme.well, in: .rect(cornerRadius: 10))
         }
     }
 
@@ -91,7 +89,7 @@ struct DeckView: View {
                 Text("-" + timeString(max(0, deck.duration - pos), tenths: true))
                     .foregroundStyle(deck.isPlaying && deck.duration - pos < 30 ? Theme.red : Theme.text2)
             }
-            .font(.system(size: 12, weight: .semibold, design: .monospaced))
+            .font(.rubik(12, .medium))
             .foregroundStyle(Theme.text2)
         }
     }
@@ -99,22 +97,23 @@ struct DeckView: View {
     private var transport: some View {
         VStack(spacing: 8) {
             Button("SYNC") { model.toggleSync(deck) }.buttonStyle(DJButtonStyle(active: deck.syncOn, color: accent))
-            Button("MASTER") { model.setMaster(deck) }.buttonStyle(DJButtonStyle(active: deck.isMaster, color: Color(hex: "f3c64b")))
+            Button("MASTER") { model.setMaster(deck) }.buttonStyle(DJButtonStyle(active: deck.isMaster, color: Theme.yellow))
             Spacer(minLength: 0)
             PressButton(onPress: { deck.cueDown() }, onRelease: { deck.cueUp(); model.persist(deck) }) {
-                Text("CUE").font(.system(size: 12, weight: .heavy))
+                Text("CUE").font(.rubik(12, .semibold))
                     .foregroundStyle(atCue ? Theme.orange : Theme.text2)
                     .frame(width: 58, height: 58)
-                    .background(Circle().fill(RadialGradient(colors: [Color(hex: "232938"), Color(hex: "151922")], center: .top, startRadius: 2, endRadius: 40)))
-                    .overlay(Circle().stroke(atCue ? Theme.orange : Theme.line2, lineWidth: 2))
+                    .background(Theme.panel2, in: .circle)
+                    .overlay(Circle().strokeBorder(atCue ? Theme.orange : .clear, lineWidth: 2))
+                    .contentShape(.circle)
             }
             Button { model.togglePlay(deck) } label: {
                 Image(systemName: deck.isPlaying && !deck.cuePreviewing ? "pause.fill" : "play.fill")
-                    .font(.system(size: 20))
-                    .foregroundStyle(deck.isPlaying ? Theme.green : Theme.text2)
+                    .font(.rubik(20))
+                    .foregroundStyle(deck.isPlaying ? Theme.night : Theme.accent)
                     .frame(width: 58, height: 58)
-                    .background(Circle().fill(RadialGradient(colors: [Color(hex: "232938"), Color(hex: "151922")], center: .top, startRadius: 2, endRadius: 40)))
-                    .overlay(Circle().stroke(deck.isPlaying ? Theme.green : Theme.line2, lineWidth: 2))
+                    .background(deck.isPlaying ? Theme.green : .white, in: .circle)
+                    .contentShape(.circle)
             }.buttonStyle(.plain)
         }
     }
@@ -126,18 +125,9 @@ struct DeckView: View {
 
     private var performance: some View {
         VStack(spacing: 6) {
-            HStack(spacing: 4) {
-                ForEach(0..<3, id: \.self) { i in
-                    Button(["HOT CUE", "LOOP", "JUMP"][i]) { padMode = i }
-                        .buttonStyle(.plain)
-                        .font(.system(size: 8, weight: .heavy))
-                        .lineLimit(1).fixedSize()
-                        .padding(.horizontal, 6).frame(height: 18)
-                        .foregroundStyle(padMode == i ? Theme.text : Theme.text3)
-                        .background(Capsule().fill(padMode == i ? Theme.panel3 : .clear))
-                        .overlay(Capsule().stroke(Theme.line2))
-                }
-                Spacer()
+            HStack {
+                PillPicker(selection: $padMode, options: [(0, "HOT CUE"), (1, "LOOP"), (2, "JUMP")], height: 20, fill: false, inset: 6)
+                Spacer(minLength: 0)
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 4), spacing: 5) {
                 ForEach(0..<8) { i in pad(i) }
@@ -147,7 +137,7 @@ struct DeckView: View {
                 Button { deck.autoLoop() } label: { Text(loopLabel).fixedSize() }.buttonStyle(DJButtonStyle(active: deck.loop.on, color: Theme.green))
                 Button { deck.resizeLoop(2) } label: { Text("2×").fixedSize() }
                 Button { deck.loopIn() } label: { Text("IN").fixedSize() }.help("Loop In")
-                Button { deck.loopOut() } label: { Text("OUT").font(.system(size: 9, weight: .bold)).fixedSize() }.help("Loop Out")
+                Button { deck.loopOut() } label: { Text("OUT").font(.rubik(9, .semibold)).fixedSize() }.help("Loop Out")
             }.buttonStyle(DJButtonStyle())
             HStack(spacing: 4) {
                 Button("◀") { deck.beatJump(-deck.jumpBeats) }
@@ -156,9 +146,9 @@ struct DeckView: View {
                     deck.jumpBeats = j[((j.firstIndex(of: deck.jumpBeats) ?? 2) + 1) % j.count]
                 }
                 Button("▶") { deck.beatJump(deck.jumpBeats) }
-                Button { deck.reloop() } label: { Image(systemName: deck.loop.on ? "xmark" : "repeat").font(.system(size: 9, weight: .bold)) }
+                Button { deck.reloop() } label: { Image(systemName: deck.loop.on ? "xmark" : "repeat").font(.rubik(9, .semibold)) }
                     .buttonStyle(DJButtonStyle(active: deck.loop.on, color: Theme.green)).help(deck.loop.on ? "Loop verlassen" : "Reloop")
-                Button("Q") { deck.quantize.toggle() }.buttonStyle(DJButtonStyle(active: deck.quantize, color: Color(hex: "5b6cff"), textOnActive: .white))
+                Button("Q") { deck.quantize.toggle() }.buttonStyle(DJButtonStyle(active: deck.quantize, color: Theme.deckColors[0], textOnActive: .white))
                 Button("⏏") { if !deck.isPlaying { deck.unload() } }
             }.buttonStyle(DJButtonStyle())
         }
@@ -180,7 +170,7 @@ struct DeckView: View {
                 return (b >= 1 ? String(Int(b)) : "1/\(Int(1 / b))", "BEAT", Theme.green, deck.loop.on && abs(deck.loop.beats - b) < 1e-6)
             default:
                 let b = jumpPads[i]
-                return ((b < 0 ? "◀ " : "") + String(Int(abs(b))) + (b > 0 ? " ▶" : ""), "BEAT", Color(hex: "5b6cff"), false)
+                return ((b < 0 ? "◀ " : "") + String(Int(abs(b))) + (b > 0 ? " ▶" : ""), "BEAT", Theme.deckColors[0], false)
             }
         }()
         Button {
@@ -195,13 +185,14 @@ struct DeckView: View {
             }
         } label: {
             VStack(spacing: 1) {
-                Text(title).font(.system(size: 12, weight: .heavy))
-                if !sub.isEmpty { Text(sub).font(.system(size: 8, design: .monospaced)).lineLimit(1).minimumScaleFactor(0.7) }
+                Text(title).font(.rubik(12, .semibold))
+                if !sub.isEmpty { Text(sub).font(.rubik(9)).lineLimit(1).minimumScaleFactor(0.7) }
             }
-            .foregroundStyle(on ? .black : (color ?? Theme.text3))
+            .foregroundStyle(on ? Theme.night : (color == nil ? Theme.text3 : .white))
             .frame(maxWidth: .infinity, minHeight: 34)
-            .background(RoundedRectangle(cornerRadius: 6).fill(on ? (color ?? Theme.panel2) : (color?.opacity(0.18) ?? Theme.panel2)))
-            .overlay(RoundedRectangle(cornerRadius: 6).stroke(color?.opacity(0.6) ?? Theme.line2))
+            .background(on ? (color ?? Theme.panel2) : (color?.opacity(0.3) ?? Theme.panel2), in: .rect(cornerRadius: 9))
+            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(color ?? .clear))
+            .contentShape(.rect(cornerRadius: 9))
         }
         .buttonStyle(.plain)
         .contextMenu { if padMode == 0, deck.hotCues[i] != nil { Button("Hot Cue löschen") { deck.deleteHotCue(i); model.persist(deck) } } }
@@ -214,10 +205,10 @@ struct DeckView: View {
                 .frame(width: 30)
             HStack(spacing: 2) {
                 PressButton(onPress: { deck.setBend(-0.04) }, onRelease: { deck.setBend(0) }) {
-                    Text("−").font(.system(size: 11, weight: .bold)).frame(width: 20, height: 20).background(RoundedRectangle(cornerRadius: 4).fill(Theme.panel2))
+                    Text("−").font(.rubik(11, .semibold)).frame(width: 20, height: 20).background(Theme.panel2, in: .circle)
                 }
                 PressButton(onPress: { deck.setBend(0.04) }, onRelease: { deck.setBend(0) }) {
-                    Text("+").font(.system(size: 11, weight: .bold)).frame(width: 20, height: 20).background(RoundedRectangle(cornerRadius: 4).fill(Theme.panel2))
+                    Text("+").font(.rubik(11, .semibold)).frame(width: 20, height: 20).background(Theme.panel2, in: .circle)
                 }
             }
             Button("KEY") { deck.keylock.toggle() }.buttonStyle(DJButtonStyle(active: deck.keylock, color: Theme.purple))
@@ -227,19 +218,31 @@ struct DeckView: View {
 
     private var fxRow: some View {
         HStack(spacing: 6) {
-            Text("FX").font(.system(size: 10, weight: .heavy)).foregroundStyle(Theme.text3)
-            Picker("", selection: $deck.fxType) {
-                ForEach(FxType.allCases) { Text($0.rawValue).tag($0) }
-            }.labelsHidden().frame(width: 100)
+            Text("FX").font(.rubik(10, .semibold)).foregroundStyle(Theme.text3)
+            Menu {
+                Picker("Effekt", selection: $deck.fxType) {
+                    ForEach(FxType.allCases) { Text($0.rawValue).tag($0) }
+                }.pickerStyle(.inline).labelsHidden()
+            } label: {
+                HStack(spacing: 4) {
+                    Text(deck.fxType.rawValue)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.up.chevron.down").font(.rubik(9))
+                }
+                .font(.rubik(11, .medium)).foregroundStyle(Theme.text)
+                .padding(.horizontal, 10).frame(width: 100, height: 22)
+                .background(Theme.panel2, in: .capsule).contentShape(.capsule)
+            }
+            .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
             Button("◀") { let b: [Double] = [0.125, 0.25, 0.5, 0.75, 1, 2, 4]; deck.fxBeats = b[max(0, (b.firstIndex(of: deck.fxBeats) ?? 2) - 1)] }
                 .buttonStyle(DJButtonStyle(fill: false))
             Text(deck.fxBeats >= 1 ? String(Int(deck.fxBeats)) : "1/\(Int((1 / deck.fxBeats).rounded()))")
-                .font(.system(size: 11, weight: .semibold, design: .monospaced)).frame(width: 32)
+                .font(.rubik(11, .medium)).frame(width: 32)
             Button("▶") { let b: [Double] = [0.125, 0.25, 0.5, 0.75, 1, 2, 4]; deck.fxBeats = b[min(b.count - 1, (b.firstIndex(of: deck.fxBeats) ?? 2) + 1)] }
                 .buttonStyle(DJButtonStyle(fill: false))
             Spacer()
             Knob(value: $deck.fxAmount, defaultValue: 0.5, color: accent, size: 28)
-            Button("ON") { deck.fxOn.toggle() }.buttonStyle(DJButtonStyle(active: deck.fxOn, color: Color(hex: "ff5bd1"), fill: false))
+            Button("ON") { deck.fxOn.toggle() }.buttonStyle(DJButtonStyle(active: deck.fxOn, color: Theme.purple, fill: false))
         }
         .padding(.top, 6)
         .overlay(Rectangle().fill(Theme.line).frame(height: 1), alignment: .top)

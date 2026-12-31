@@ -49,7 +49,7 @@ final class MIDIController: ObservableObject {
     // MARK: - CoreMIDI
 
     private func setup() {
-        let status = MIDIClientCreateWithBlock("DJBOX Native" as CFString, &client) { [weak self] _ in
+        let status = MIDIClientCreateWithBlock("DJBOX" as CFString, &client) { [weak self] _ in
             DispatchQueue.main.async { MainActor.assumeIsolated { self?.scan() } }
         }
         guard status == noErr else { return }

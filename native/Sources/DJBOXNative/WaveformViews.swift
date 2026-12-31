@@ -51,7 +51,7 @@ struct ZoomWaveform: View {
         ctx.fill(Path(CGRect(x: 0, y: mid, width: W, height: 1)), with: .color(.white.opacity(0.05)))
         guard deck.loaded, let a = deck.analysis else {
             ctx.draw(Text(deck.loading ? "Lade & analysiere …" : "Deck \(deck.name) – Track hierher ziehen")
-                .font(.system(size: 12)).foregroundColor(Theme.text3), at: CGPoint(x: W / 2, y: mid))
+                .font(.rubik(12)).foregroundColor(Theme.text3), at: CGPoint(x: W / 2, y: mid))
             return
         }
         let wf = a.waveform
@@ -92,7 +92,7 @@ struct ZoomWaveform: View {
         ctx.fill(pl, with: .color(Theme.wfLow.opacity(0.95)))
         ctx.fill(pm, with: .color(Theme.wfMid.opacity(0.85)))
         ctx.fill(ph, with: .color(Theme.wfHigh.opacity(0.8)))
-        ctx.fill(Path(CGRect(x: 0, y: 0, width: center, height: H)), with: .color(Color(hex: "080a0e").opacity(0.38)))
+        ctx.fill(Path(CGRect(x: 0, y: 0, width: center, height: H)), with: .color(Theme.night.opacity(0.38)))
 
         // beat grid
         let p = a.beatPeriod
@@ -118,10 +118,10 @@ struct ZoomWaveform: View {
             let c = Color(hex: hc.color)
             ctx.fill(Path(CGRect(x: hx, y: 0, width: 1, height: H)), with: .color(c))
             ctx.fill(Path(CGRect(x: hx, y: H - 13, width: 13, height: 13)), with: .color(c))
-            ctx.draw(Text(String(Array("ABCDEFGH")[i])).font(.system(size: 9, weight: .bold)).foregroundColor(.black),
+            ctx.draw(Text(String(Array("ABCDEFGH")[i])).font(.rubik(9, .semibold)).foregroundColor(Theme.night),
                      at: CGPoint(x: hx + 6.5, y: H - 6.5))
         }
-        ctx.fill(Path(CGRect(x: center - 1, y: 0, width: 2, height: H)), with: .color(accent))
+        ctx.fill(Path(CGRect(x: center - 1, y: 0, width: 2, height: H)), with: .color(.white))
     }
 }
 
@@ -167,7 +167,7 @@ struct OverviewWaveform: View {
         ctx.fill(ph, with: .color(Theme.wfHigh))
         let px = { (t: Double) -> CGFloat in CGFloat(t / deck.duration) * W }
         let ph0 = px(deck.position())
-        ctx.fill(Path(CGRect(x: 0, y: 0, width: ph0, height: H)), with: .color(Color(hex: "080a0e").opacity(0.55)))
+        ctx.fill(Path(CGRect(x: 0, y: 0, width: ph0, height: H)), with: .color(Theme.night.opacity(0.55)))
         if deck.loop.end > deck.loop.start {
             let x0 = px(deck.loop.start / deck.sampleRate)
             ctx.fill(Path(CGRect(x: x0, y: 0, width: max(2, px(deck.loop.end / deck.sampleRate) - x0), height: H)),
@@ -203,12 +203,14 @@ struct JogWheel: View {
             .frame(width: s, height: s)
             .overlay(
                 VStack(spacing: 0) {
-                    Text(deck.loaded ? timeString(max(0, deck.duration - deck.position())) : "–")
-                        .font(.system(size: 15, weight: .bold, design: .monospaced)).foregroundStyle(Theme.text)
-                    Text("REMAIN").font(.system(size: 8, weight: .heavy)).foregroundStyle(Theme.text3)
+                    TimelineView(.animation(minimumInterval: 0.2)) { _ in
+                        Text(deck.loaded ? timeString(max(0, deck.duration - deck.position())) : "–")
+                            .font(.rubik(15, .semibold)).foregroundStyle(Theme.text)
+                    }
+                    Text("REMAIN").font(.rubik(9, .semibold)).foregroundStyle(Theme.text3)
                 }
                 .frame(width: s * 0.32, height: s * 0.32)
-                .background(Circle().fill(Color(hex: "0b0d12")).overlay(Circle().stroke(Theme.line2)))
+                .background(Theme.well, in: .circle)
                 .allowsHitTesting(false)
             )
             .contentShape(Circle())
@@ -245,7 +247,7 @@ struct JogWheel: View {
         let R = size.width / 2 - 2
         let c = CGPoint(x: size.width / 2, y: size.height / 2)
         let rect = CGRect(x: c.x - R, y: c.y - R, width: 2 * R, height: 2 * R)
-        ctx.fill(Path(ellipseIn: rect), with: .radialGradient(Gradient(colors: [Color(hex: "1c2130"), Color(hex: "141823"), Color(hex: "0d1018")]), center: c, startRadius: R * 0.2, endRadius: R))
+        ctx.fill(Path(ellipseIn: rect), with: .radialGradient(Gradient(colors: [Color(hex: "35336e"), Color(hex: "1f1d49"), Theme.night]), center: c, startRadius: R * 0.2, endRadius: R))
         var r = R * 0.35
         while r < R * 0.76 {
             ctx.stroke(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)), with: .color(.white.opacity(0.035)), lineWidth: 1)

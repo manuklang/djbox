@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.3.0
+
+### DJBOX (Swift)
+- **Neuer Name:** Die native Version heißt jetzt einfach DJBOX. Bibliothek, Einstellungen und die Verbindung mit Auto-Tagger bleiben erhalten
+- **Neues Design** wie im Auto-Tagger: dunkles Indigo mit Magenta, Schrift Rubik, runde Karten und Knöpfe, Bibliothek auf einer hellen Karte
+- Neues App-Icon mit dem Kokolores-Vogel
+- *Darstellung → Dunkle Bibliothek* schaltet die Bibliothek dunkel, zum Beispiel für den Club
+- Fix: In der kleinsten Fenstergröße waren Bedienelemente am Deckrand abgeschnitten
+- Fix: Die Restzeit im Jog-Wheel lief beim Abspielen nicht mit
+- Standardmenüs auf Deutsch
+
+## 1.2.0
+
+### DJBOX Native (Swift)
+- **Verbindung mit Auto-Tagger** (ab 1.3): Tracks per Rechtsklick oder ⇧⌘T im Auto-Tagger bearbeiten; dort gespeicherte Titel, Künstler, Alben und Genres erscheinen automatisch in der Bibliothek, auch wenn DJBOX beim Speichern nicht lief
+- Tracks aus dem Auto-Tagger übernehmen: Sie werden ausgewählt, ein einzelner Track landet in einem leeren Deck
+
 ## 1.1.0
 
 ### DJBOX (Electron)
