@@ -9,25 +9,26 @@ struct ContentView: View {
         VStack(spacing: 0) {
             TopBar()
             waveStrip
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 DeckView(deck: model.decks[0])
-                MixerView().frame(width: 280)
+                MixerView().frame(width: 264)
                 DeckView(deck: model.decks[1])
             }
-            .padding(6)
-            .frame(height: 360)
-            .clipped()
+            .padding(.horizontal, 8).padding(.vertical, 6)
+            .frame(height: 386)
             LibraryPane()
                 .frame(minHeight: 160)
         }
-        .background(Theme.bg)
+        .font(.rubik(13))
+        .background { ShellBackground() }
+        .ignoresSafeArea()
         .foregroundStyle(Theme.text)
         .preferredColorScheme(.dark)
         .overlay(alignment: .bottom) {
             if let t = model.toast {
-                Text(t).padding(.horizontal, 14).padding(.vertical, 8)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(Color(hex: "222839")))
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.line2))
+                Text(t).font(.rubik(13, .medium)).padding(.horizontal, 18).frame(height: 36)
+                    .background(Theme.accent, in: .capsule)
+                    .shadow(color: .black.opacity(0.3), radius: 10, y: 3)
                     .padding(.bottom, 16)
                     .transition(.opacity)
             }
@@ -44,21 +45,23 @@ struct ContentView: View {
                 ZoomWaveform(deck: d, zoom: model.zoom, accent: Theme.deckColors[d.index])
                     .frame(height: 72)
                     .overlay(alignment: .topLeading) {
-                        Text(d.name).font(.system(size: 11, weight: .heavy)).foregroundStyle(.black)
-                            .frame(width: 18, height: 18).background(RoundedRectangle(cornerRadius: 4).fill(Theme.deckColors[d.index]))
+                        Text(d.name).font(.rubik(11, .semibold)).foregroundStyle(Theme.night)
+                            .frame(width: 20, height: 20).background(Theme.deckColors[d.index], in: .circle)
                             .padding(6)
                     }
             }
         }
         .padding(.vertical, 4)
-        .background(Color(hex: "07080c"))
+        .background(Theme.well)
+        .clipShape(.rect(cornerRadius: 18))
         .overlay(alignment: .trailing) {
             VStack(spacing: 3) {
                 Button("−") { model.zoom = max(25, model.zoom / 1.25) }
                 Button("+") { model.zoom = min(600, model.zoom * 1.25) }
             }
-            .buttonStyle(DJButtonStyle(fill: false)).frame(width: 26).padding(.trailing, 8)
+            .buttonStyle(DJButtonStyle(fill: false)).frame(width: 28).padding(.trailing, 10)
         }
+        .padding(.horizontal, 8)
     }
 
     private func installKeys() {
@@ -77,42 +80,36 @@ struct TopBar: View {
     var body: some View {
         HStack {
             HStack(spacing: 8) {
-                HStack(spacing: 3) {
-                    Circle().fill(Theme.deckColors[0]).frame(width: 9, height: 9)
-                    Circle().fill(Theme.deckColors[1]).frame(width: 9, height: 9)
-                }
-                Text("DJBOX").font(.system(size: 13, weight: .heavy)).kerning(2.3)
-                Text("NATIVE").font(.system(size: 9, weight: .heavy)).foregroundStyle(Theme.text3).kerning(1.5)
+                LogoMark().frame(width: 30, height: 30)
+                    .shadow(color: Theme.magenta.opacity(0.8), radius: 8)
+                Text("DJBOX").font(.rubik(17, .semibold))
             }
             Spacer()
             AutoMixBar(automix: model.automix)
             Spacer()
             TimelineView(.animation(minimumInterval: 0.2)) { _ in
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text("MASTER").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.text3)
+                    Text("MASTER").font(.rubik(9, .semibold)).foregroundStyle(Theme.text3)
                     Text(model.master.map { String(format: "%.1f", $0.currentBpm()) } ?? "–")
-                        .font(.system(size: 16, weight: .semibold, design: .monospaced))
-                    Text("BPM").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.text3)
+                        .font(.rubik(16, .medium))
+                    Text("BPM").font(.rubik(9, .semibold)).foregroundStyle(Theme.text3)
                 }
                 .padding(.horizontal, 12).padding(.vertical, 3)
-                .background(RoundedRectangle(cornerRadius: 6).fill(Color(hex: "0b0d12")))
-                .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.line))
+                .background(Theme.well, in: .capsule)
             }
             Spacer()
             LinkButton(link: model.link)
             if let midi = model.midi { ControllerChip(midi: midi) }
             Button { model.toggleRecording() } label: {
                 HStack(spacing: 6) {
-                    Circle().fill(model.recording ? Theme.red : Color(hex: "5a2030")).frame(width: 8, height: 8)
+                    Circle().fill(model.recording ? Theme.red : Theme.red.opacity(0.55)).frame(width: 8, height: 8)
                     Text("REC")
                 }
             }
-            .buttonStyle(DJButtonStyle(active: model.recording, color: Theme.red, textOnActive: .white, fill: false))
+            .buttonStyle(DJButtonStyle(active: model.recording, color: Theme.red, fill: false))
         }
-        .padding(.leading, 78).padding(.trailing, 12)
-        .frame(height: 40)
-        .background(LinearGradient(colors: [Color(hex: "141821"), Color(hex: "0f1218")], startPoint: .top, endPoint: .bottom))
-        .overlay(Rectangle().fill(Theme.line).frame(height: 1), alignment: .bottom)
+        .padding(.leading, 84).padding(.trailing, 12)
+        .frame(height: 48)
     }
 }
 
@@ -123,15 +120,14 @@ struct ControllerChip: View {
         Button { model.showMIDILearn = true } label: {
             HStack(spacing: 5) {
                 Circle().fill(midi.deviceName != nil ? Theme.green : Theme.text3.opacity(0.5)).frame(width: 7, height: 7)
-                Text(midi.deviceName ?? "MIDI –").font(.system(size: 10, weight: .semibold)).lineLimit(1)
-                    .foregroundStyle(midi.deviceName != nil ? Theme.text : Theme.text3)
+                Text(midi.deviceName ?? "MIDI –").font(.rubik(10, .medium)).lineLimit(1)
+                    .foregroundStyle(midi.deviceName != nil ? Theme.text : Theme.text2)
                 if !midi.learnMap.bindings.isEmpty {
-                    Text("\(midi.learnMap.bindings.count)").font(.system(size: 9, weight: .heavy, design: .monospaced)).foregroundStyle(Theme.orange)
+                    Text("\(midi.learnMap.bindings.count)").font(.rubik(9, .semibold)).foregroundStyle(Theme.orange)
                 }
             }
             .padding(.horizontal, 8).frame(height: 22).frame(maxWidth: 150)
-            .background(Capsule().fill(Color(hex: "0b0d12")))
-            .overlay(Capsule().stroke(Theme.line))
+            .background(Theme.panel2, in: .capsule)
         }
         .buttonStyle(.plain)
         .fixedSize()
@@ -148,19 +144,16 @@ struct AutoMixBar: View {
             Button { automix.toggle() } label: {
                 HStack(spacing: 4) { Image(systemName: "wand.and.stars"); Text("AUTO-MIX") }
             }
-            .buttonStyle(DJButtonStyle(active: automix.enabled, color: Theme.purple, textOnActive: .white, fill: false))
+            .buttonStyle(DJButtonStyle(active: automix.enabled, color: Theme.purple, fill: false))
             .fixedSize()
-            Picker("", selection: $automix.mode) {
-                ForEach(AutoMix.Mode.allCases) { Text($0.rawValue).tag($0) }
-            }
-            .pickerStyle(.segmented).labelsHidden().controlSize(.mini).frame(width: 96)
+            PillPicker(selection: $automix.mode, options: AutoMix.Mode.allCases.map { ($0, $0.rawValue) }, fill: false)
             .help("Smart: passende Tonart, Tempo und Energie · Liste: Reihenfolge der aktuellen Liste")
             if automix.enabled {
                 TimelineView(.animation(minimumInterval: 0.25)) { _ in
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(automix.statusText).font(.system(size: 10, weight: .bold, design: .monospaced))
+                        Text(automix.statusText).font(.rubik(10, .semibold))
                         Text([automix.nextTitle.map { "Nächster: \($0)" }, automix.planInfo].compactMap { $0 }.joined(separator: " · "))
-                            .font(.system(size: 9)).foregroundStyle(Theme.text3).lineLimit(1)
+                            .font(.rubik(9)).foregroundStyle(Theme.text3).lineLimit(1)
                     }
                     .frame(width: 190, alignment: .leading)
                 }
@@ -181,12 +174,12 @@ struct LinkButton: View {
             HStack(spacing: 4) {
                 Text("LINK")
                 if link.enabled {
-                    Text("\(link.peers)").font(.system(size: 9, weight: .heavy, design: .monospaced))
+                    Text("\(link.peers)").font(.rubik(9, .semibold))
                         .padding(.horizontal, 4).background(Capsule().fill(.black.opacity(0.25)))
                 }
             }
         }
-        .buttonStyle(DJButtonStyle(active: link.enabled, color: Color(hex: "ffd60a"), fill: false))
+        .buttonStyle(DJButtonStyle(active: link.enabled, color: Theme.yellow, fill: false))
         .fixedSize()
         .help(link.enabled ? "Ableton Link: \(link.peers) weitere App(s) · \(String(format: "%.1f", link.sessionBpm)) BPM" : "Ableton Link: Tempo und Takt mit Live, Traktor, Rekordbox, iOS-Apps … im Netzwerk teilen")
     }

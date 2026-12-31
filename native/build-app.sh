@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
-# Builds "DJBOX Native.app" (Universal: Apple Silicon + Intel), ad-hoc signed, plus DMG and ZIP.
+# Builds "DJBOX.app" (Universal: Apple Silicon + Intel), ad-hoc signed, plus DMG and ZIP.
 set -euo pipefail
 cd "$(dirname "$0")"
-VERSION="1.2.0"
-APP="dist/DJBOX Native.app"
+VERSION="1.3.0"
+APP="dist/DJBOX.app"
 
 swift build -c release --arch arm64 --arch x86_64
 BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/DJBOXNative"
 
 rm -rf dist && mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/DJBOXNative"
+cp -R Resources/Fonts "$APP/Contents/Resources/Fonts"
 
 # icon from the shared 1024px artwork
 ICONSET=$(mktemp -d)/AppIcon.iconset
@@ -25,10 +26,13 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>DJBOX Native</string>
-  <key>CFBundleDisplayName</key><string>DJBOX Native</string>
+  <key>CFBundleDevelopmentRegion</key><string>de</string>
+  <key>CFBundleLocalizations</key><array><string>de</string></array>
+  <key>CFBundleName</key><string>DJBOX</string>
+  <key>CFBundleDisplayName</key><string>DJBOX</string>
   <key>CFBundleIdentifier</key><string>app.djbox.native</string>
   <key>CFBundleExecutable</key><string>DJBOXNative</string>
+  <key>ATSApplicationFontsPath</key><string>Fonts</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>${VERSION}</string>
@@ -49,6 +53,6 @@ lipo -info "$APP/Contents/MacOS/DJBOXNative"
 STAGE=$(mktemp -d)
 cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Programme"
-hdiutil create -volname "DJBOX Native" -srcfolder "$STAGE" -ov -format UDZO "dist/DJBOX-Native-${VERSION}-universal.dmg" >/dev/null
-ditto -c -k --sequesterRsrc --keepParent "$APP" "dist/DJBOX-Native-${VERSION}-universal-mac.zip"
+hdiutil create -volname "DJBOX" -srcfolder "$STAGE" -ov -format UDZO "dist/DJBOX-${VERSION}-universal.dmg" >/dev/null
+ditto -c -k --sequesterRsrc --keepParent "$APP" "dist/DJBOX-${VERSION}-universal-mac.zip"
 ls -la dist

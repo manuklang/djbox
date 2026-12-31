@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 struct DJBOXNativeApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var model: AppModel
+    @AppStorage("darkLibrary") private var darkLibrary = false
 
     init() {
         let env = ProcessInfo.processInfo.environment
@@ -22,7 +23,7 @@ struct DJBOXNativeApp: App {
     }
 
     var body: some Scene {
-        WindowGroup("DJBOX Native") {
+        WindowGroup("DJBOX") {
             ContentView()
                 .environmentObject(model)
                 .frame(minWidth: 1180, minHeight: 760)
@@ -35,7 +36,7 @@ struct DJBOXNativeApp: App {
         .commands {
             CommandGroup(replacing: .newItem) {
                 Button("Dateien / Ordner importieren …") { model.importFiles() }.keyboardShortcut("o")
-                Button("Bibliothek aus DJBOX übernehmen") { model.importFromElectronDJBOX() }
+                Button("Bibliothek aus DJBOX (Electron) übernehmen") { model.importFromElectronDJBOX() }
                 Menu("Bibliothek importieren") {
                     Button("Rekordbox (XML-Export) …") { model.importLibrary(.rekordbox) }
                     Button("Traktor (collection.nml)") { model.importLibrary(.traktor) }
@@ -45,6 +46,10 @@ struct DJBOXNativeApp: App {
                 Button("Auswahl im Auto-Tagger bearbeiten") { model.openInAutoTagger(model.selection) }
                     .keyboardShortcut("t", modifiers: [.command, .shift])
                     .disabled(model.selection.isEmpty)
+            }
+            CommandGroup(before: .toolbar) {
+                Toggle("Dunkle Bibliothek", isOn: $darkLibrary)
+                Divider()
             }
             CommandMenu("Mix") {
                 Button(model.recording ? "Aufnahme stoppen" : "Aufnahme starten") { model.toggleRecording() }.keyboardShortcut("r", modifiers: [.command, .shift])
@@ -88,6 +93,7 @@ enum SelfTest {
         var checks: [[String: Any]] = []
         func check(_ ok: Bool, _ msg: String) { checks.append(["ok": ok, "msg": msg]); NSLog("SELFTEST \(ok ? "OK  " : "FAIL") \(msg)") }
 
+        model.masterVolume = 0      // silent: all checks measure before the master volume
         let paths = (env["DJBOX_SELFTEST_TRACKS"] ?? "").split(separator: ":").map(String.init)
         model.addURLs(paths.map { URL(fileURLWithPath: $0) })
         var waited = 0.0

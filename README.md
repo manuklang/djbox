@@ -6,7 +6,7 @@ Eine DJ-Software für den Mac – zwei Decks, Mixer, automatische Beatgrid- und 
 
 ## Download
 
-Fertige App (Universal: Apple Silicon + Intel): **[DJBOX für macOS – neuester Build](https://github.com/manuklang/djbox/releases/tag/mac-latest)** → `DJBOX-1.1.0-universal.dmg` laden, öffnen, DJBOX in den Programme-Ordner ziehen und **einmalig** im Terminal ausführen:
+Fertige App, DJBOX (Electron) (Universal: Apple Silicon + Intel): **[DJBOX für macOS – neuester Build](https://github.com/manuklang/djbox/releases/tag/mac-latest)** → `DJBOX-1.1.0-universal.dmg` laden, öffnen, DJBOX in den Programme-Ordner ziehen und **einmalig** im Terminal ausführen:
 
 ```bash
 xattr -cr /Applications/DJBOX.app
@@ -14,13 +14,13 @@ xattr -cr /Applications/DJBOX.app
 
 (Die App ist nicht von Apple notarisiert; der Befehl entfernt die Download-Quarantäne.) Jeder Push baut und testet die App automatisch neu.
 
-## DJBOX Native (Swift-Version)
+## DJBOX (Swift-Version)
 
-Zusätzlich gibt es eine **native macOS-App in Swift** (SwiftUI + AVAudioEngine) im Ordner [`native/`](native):
-**[Download: DJBOX Native – neuester Build](https://github.com/manuklang/djbox/releases/tag/native-latest)** (Universal, macOS 14+).
+Zusätzlich gibt es eine **native macOS-App in Swift** (SwiftUI + AVAudioEngine) im Ordner [`native/`](native). Sie heißt seit 1.3.0 ebenfalls einfach DJBOX (vorher „DJBOX Native“); die ältere Version oben ist „DJBOX (Electron)“. Beide Apps heißen im Programme-Ordner `DJBOX.app`: Wer beide nutzt, benennt die Electron-App vorher um.
+**[Download: DJBOX (Swift) – neuester Build](https://github.com/manuklang/djbox/releases/tag/native-latest)** (Universal, macOS 14+).
 
 - Eigene Audio-Engine auf `AVAudioEngine`: Echtzeit-Player mit Loops und Scratch, Key Lock über Apples Time-Pitch, 3-Band-EQ mit Kill, Filter, Echo/Reverb, Peak-Limiter, WAV-Aufnahme
-- Gleiche Analyse (BPM, Beatgrid, Tonart, Wellenform) und **gleiches Bibliotheksformat** wie die Electron-App – „Bibliothek aus DJBOX übernehmen“ holt Tracks, Analysen, Hot Cues und Playlists
+- Gleiche Analyse (BPM, Beatgrid, Tonart, Wellenform) und **gleiches Bibliotheksformat** wie die Electron-App – „Bibliothek aus DJBOX (Electron) übernehmen“ holt Tracks, Analysen, Hot Cues und Playlists
 - Zwei Decks mit Wellenformen, Jog-Wheels, Hot Cues, Loops, Beat Jump, Sync, Tastaturkürzeln; Bibliothek mit Suche, Sortierung und Playlists
 - Liest alle Formate von macOS direkt (inkl. AIFF und ALAC)
 - **Auto-Mix** wie in der Electron-App: wählt den nächsten Track nach Tonart, Tempo und Energie (oder in Listen-Reihenfolge), plant den Übergang aus Intro/Outro beider Tracks und fährt EQ (Bass-Swap auf der Phrase), Mitten/Höhen, Filter, Fader bzw. Echo-Out live – die Regler bewegen sich sichtbar. Oben in der Leiste: AUTO-MIX, MIX JETZT, nächsten Track tauschen (⌘⇧A / ⌘⇧M)
