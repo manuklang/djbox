@@ -37,6 +37,7 @@ final class AppModel: ObservableObject {
     private(set) var automix: AutoMix!
     private(set) var midi: MIDIController?
     private(set) var link: LinkSync!
+    private(set) var autoTagger: AutoTaggerLink!
     @Published var importing: String?
     @Published var showMIDILearn = false
 
@@ -59,6 +60,7 @@ final class AppModel: ObservableObject {
         automix = AutoMix(app: self)
         midi = MIDIController(app: self)
         link = LinkSync(app: self)
+        autoTagger = AutoTaggerLink(app: self)
         syncTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 60, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
@@ -176,6 +178,37 @@ final class AppModel: ObservableObject {
             showToast("\(added.count) Track\(added.count == 1 ? "" : "s") importiert – Analyse läuft im Hintergrund")
             pump()
         }
+    }
+
+    /// Files or fresh tags from Auto-Tagger. Received files are selected; a single one goes into a deck that is empty.
+    func receive(_ message: TagMessage) {
+        var list = tracks
+        let result = TagInbox.apply(message, to: &list)
+        if list != tracks { tracks = list; scheduleSave() }
+        for d in decks {
+            // only the texts: the deck holds the current cues itself
+            guard let id = d.track?.id, let t = track(id), result.updated.contains(id) else { continue }
+            d.track?.title = t.title; d.track?.artist = t.artist; d.track?.album = t.album; d.track?.genre = t.genre
+        }
+        queue.append(contentsOf: result.added)
+        pump()
+        guard message.action == .add, !result.all.isEmpty else {
+            if !result.updated.isEmpty {
+                showToast(result.updated.count == 1 ? "Tags aus Auto-Tagger übernommen" : "Tags von \(result.updated.count) Tracks aus Auto-Tagger übernommen")
+            }
+            return
+        }
+        view = .collection
+        search = ""
+        selection = Set(result.all)
+        showToast(result.all.count == 1 ? "1 Track von Auto-Tagger erhalten" : "\(result.all.count) Tracks von Auto-Tagger erhalten")
+        if result.all.count == 1, let t = track(result.all[0]), let free = decks.firstIndex(where: { !$0.loaded && !$0.loading }) {
+            loadTrack(t, deck: free)
+        }
+    }
+
+    func openInAutoTagger(_ ids: Set<Track.ID>) {
+        autoTagger.open(visibleTracks.filter { ids.contains($0.id) })
     }
 
     func removeTracks(_ ids: Set<String>) {

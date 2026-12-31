@@ -429,3 +429,60 @@ final class MIDILearnTests: XCTestCase {
         XCTAssertEqual(Set(MIDILearn.targets.map(\.id)).count, MIDILearn.targets.count)   // unique ids
     }
 }
+
+final class TagInboxTests: XCTestCase {
+    private func known() -> Track {
+        var t = Track(path: "/Musik/K\u{F6}ln.mp3", title: "Alt", artist: "Wer", album: "Album", genre: "House")
+        t.bpm = 124; t.rating = 4; t.plays = 7; t.analyzed = true; t.cue = 0.3
+        t.hotCues[0] = HotCue(t: 1.5, color: "#ff3b5c")
+        return t
+    }
+
+    func testUpdateChangesOnlyTexts() {
+        var tracks = [known()]
+        // same file, umlaut spelled in two characters; empty tags keep the old value
+        let item = TagMessage.Item(path: "/Musik/Ko\u{308}ln.mp3", title: "Neu", artist: " ", genre: "Techno")
+        let other = TagMessage.Item(path: "/Musik/unbekannt.mp3", title: "X")
+        let out = TagInbox.apply(TagMessage(action: .update, tracks: [item, other]), to: &tracks)
+        var expected = known()
+        expected.addedAt = tracks[0].addedAt
+        expected.title = "Neu"; expected.genre = "Techno"
+        XCTAssertEqual(tracks, [expected])
+        XCTAssertEqual(out.updated, [expected.id])
+        XCTAssertEqual(out.added, [])
+    }
+
+    func testAddPutsNewFilesIntoCollectionOnce() {
+        var tracks = [known()]
+        let new = TagMessage.Item(path: "/Musik/Demo Crew - Sunrise.wav", genre: "Trance")
+        let old = TagMessage.Item(path: tracks[0].path!, title: "Alt")
+        let out = TagInbox.apply(TagMessage(action: .add, tracks: [new, old, new]), to: &tracks)
+        XCTAssertEqual(tracks.count, 2)
+        XCTAssertEqual(tracks[1].artist, "Demo Crew")
+        XCTAssertEqual(tracks[1].title, "Sunrise")
+        XCTAssertEqual(tracks[1].genre, "Trance")
+        XCTAssertEqual(tracks[1].id, Track.hashId(new.path))
+        XCTAssertFalse(tracks[1].analyzed)
+        XCTAssertEqual(out.added, [tracks[1].id])
+        XCTAssertEqual(out.updated, [])
+        XCTAssertEqual(out.all.first, tracks[1].id)
+    }
+
+    func testTakeReadsInOrderAndEmptiesInbox() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("inbox-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        XCTAssertEqual(TagInbox.take(from: root), [])
+        let folder = TagInbox.folder(in: root)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        // literal text: this is the format Auto-Tagger writes
+        let first = #"{"action":"add","tracks":[{"artist":"B","path":"/x/a.mp3","title":"A"}],"version":1}"#
+        try Data(first.utf8).write(to: folder.appendingPathComponent("0001-a.json"))
+        try Data(#"{"action":"update","tracks":[],"version":1}"#.utf8).write(to: folder.appendingPathComponent("0002-b.json"))
+        try Data("kaputt".utf8).write(to: folder.appendingPathComponent("0000-c.json"))
+        XCTAssertEqual(TagInbox.take(from: root), [
+            TagMessage(action: .add, tracks: [.init(path: "/x/a.mp3", title: "A", artist: "B")]),
+            TagMessage(action: .update, tracks: []),
+        ])
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), [])
+    }
+}

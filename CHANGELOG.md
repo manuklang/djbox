@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0
+
+### DJBOX Native (Swift)
+- **Verbindung mit Auto-Tagger** (ab 1.3): Tracks per Rechtsklick oder ⇧⌘T im Auto-Tagger bearbeiten; dort gespeicherte Titel, Künstler, Alben und Genres erscheinen automatisch in der Bibliothek, auch wenn DJBOX beim Speichern nicht lief
+- Tracks aus dem Auto-Tagger übernehmen: Sie werden ausgewählt, ein einzelner Track landet in einem leeren Deck
+
 ## 1.1.0
 
 ### DJBOX (Electron)

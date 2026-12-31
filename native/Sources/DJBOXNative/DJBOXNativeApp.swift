@@ -41,6 +41,10 @@ struct DJBOXNativeApp: App {
                     Button("Traktor (collection.nml)") { model.importLibrary(.traktor) }
                     Button("Serato (Datenbank + Crates)") { model.importLibrary(.serato) }
                 }
+                Divider()
+                Button("Auswahl im Auto-Tagger bearbeiten") { model.openInAutoTagger(model.selection) }
+                    .keyboardShortcut("t", modifiers: [.command, .shift])
+                    .disabled(model.selection.isEmpty)
             }
             CommandMenu("Mix") {
                 Button(model.recording ? "Aufnahme stoppen" : "Aufnahme starten") { model.toggleRecording() }.keyboardShortcut("r", modifiers: [.command, .shift])

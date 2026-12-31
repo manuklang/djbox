@@ -192,6 +192,7 @@ struct LibraryPane: View {
                 ForEach(model.playlists) { p in
                     Button("Zu „\(p.name)“ hinzufügen") { model.addToPlaylist(p.id, Array(ids)) }
                 }
+                Button(ids.count == 1 ? "Im Auto-Tagger bearbeiten" : "\(ids.count) Tracks im Auto-Tagger bearbeiten") { model.openInAutoTagger(ids) }
                 Button("Neue Playlist aus Auswahl …") { pendingTrackIds = Array(ids); renaming = nil; newPlaylistName = uniqueName(); askingName = true }
                 if let path = t.path {
                     Button("Im Finder zeigen") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) }
