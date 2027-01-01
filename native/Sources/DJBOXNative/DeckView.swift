@@ -1,5 +1,9 @@
 import SwiftUI
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import DJBOXCore
 
 struct DeckView: View {
@@ -176,7 +180,7 @@ struct DeckView: View {
         Button {
             switch padMode {
             case 0:
-                if NSEvent.modifierFlags.contains(.shift) { deck.deleteHotCue(i) } else { deck.hotCue(i) }
+                if Platform.shiftPressed { deck.deleteHotCue(i) } else { deck.hotCue(i) }
                 model.persist(deck)
             case 1:
                 deck.loopSizeIndex = loopSizes.firstIndex(of: loopPads[i]) ?? deck.loopSizeIndex

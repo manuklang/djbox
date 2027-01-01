@@ -199,6 +199,7 @@ public enum LibraryImport {
     }
 
     public static func findTraktorCollection() -> URL? {
+        #if os(macOS)
         let base = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Documents/Native Instruments")
         guard let dirs = try? FileManager.default.contentsOfDirectory(atPath: base.path) else { return nil }
         var best: (URL, Date)?
@@ -207,6 +208,9 @@ public enum LibraryImport {
             if let m = (try? FileManager.default.attributesOfItem(atPath: f.path))?[.modificationDate] as? Date, best == nil || m > best!.1 { best = (f, m) }
         }
         return best?.0
+        #else
+        return nil
+        #endif
     }
 
     public static func traktor(_ url: URL) throws -> Result {
@@ -422,6 +426,7 @@ public enum LibraryImport {
     }
 
     public static func findSeratoRoots() -> [(dir: String, root: String)] {
+        #if os(macOS)
         var roots: [(String, String)] = []
         let home = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music/_Serato_").path
         if fileExists(home + "/database V2") { roots.append((home, "/")) }
@@ -430,6 +435,9 @@ public enum LibraryImport {
             if fileExists(d + "/database V2") { roots.append((d, "/Volumes/\(v)")) }
         }
         return roots
+        #else
+        return []
+        #endif
     }
 
     public static func serato(_ roots: [(dir: String, root: String)], readCues: Bool = true) throws -> Result {

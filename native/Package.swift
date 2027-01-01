@@ -3,9 +3,10 @@ import PackageDescription
 
 let package = Package(
     name: "DJBOXNative",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS(.v14), .iOS(.v17)],
     products: [
         .executable(name: "DJBOXNative", targets: ["DJBOXNative"]),
+        .library(name: "DJBOXCore", targets: ["DJBOXCore"]),      // used by the iPad app (native/iPad)
     ],
     targets: [
         .target(name: "DJBOXCore", path: "Sources/DJBOXCore"),

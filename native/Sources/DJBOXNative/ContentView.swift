@@ -1,5 +1,9 @@
 import SwiftUI
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 
 struct ContentView: View {
     @EnvironmentObject var model: AppModel
@@ -35,8 +39,14 @@ struct ContentView: View {
         }
         .animation(.easeOut(duration: 0.2), value: model.toast)
         .sheet(isPresented: $model.showMIDILearn) { if let midi = model.midi { MIDILearnView(midi: midi) } }
+        #if os(macOS)
         .onAppear { installKeys() }
         .onDisappear { if let m = keyMonitor { NSEvent.removeMonitor(m) } }
+        #else
+        .fileImporter(isPresented: $model.showFileImporter, allowedContentTypes: [.audio, .folder], allowsMultipleSelection: true) { result in
+            if case let .success(urls) = result { model.importPicked(urls) }
+        }
+        #endif
     }
 
     private var waveStrip: some View {
@@ -64,6 +74,7 @@ struct ContentView: View {
         .padding(.horizontal, 8)
     }
 
+    #if os(macOS)
     private func installKeys() {
         guard keyMonitor == nil else { return }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp]) { e in
@@ -72,6 +83,7 @@ struct ContentView: View {
             return handled ? nil : e
         }
     }
+    #endif
 }
 
 struct TopBar: View {
@@ -98,7 +110,9 @@ struct TopBar: View {
                 .background(Theme.well, in: .capsule)
             }
             Spacer()
-            LinkButton(link: model.link)
+            #if os(macOS)
+            LinkButton(link: model.link)     // Link needs the multicast entitlement on iPadOS
+            #endif
             if let midi = model.midi { ControllerChip(midi: midi) }
             Button { model.toggleRecording() } label: {
                 HStack(spacing: 6) {
@@ -108,7 +122,7 @@ struct TopBar: View {
             }
             .buttonStyle(DJButtonStyle(active: model.recording, color: Theme.red, fill: false))
         }
-        .padding(.leading, 84).padding(.trailing, 12)
+        .padding(.leading, Platform.isPad ? 20 : 84).padding(.trailing, Platform.isPad ? 20 : 12)
         .frame(height: 48)
     }
 }

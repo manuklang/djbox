@@ -16,6 +16,13 @@ final class AudioEngine {
     private let recordLock = NSLock()
 
     init() {
+        #if os(iOS)
+        // Playback session: plays with the silent switch on, low buffer for tight cueing and scratching.
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playback, mode: .default, options: [])
+        try? session.setPreferredIOBufferDuration(0.005)
+        try? session.setActive(true)
+        #endif
         let outRate = engine.outputNode.outputFormat(forBus: 0).sampleRate
         sampleRate = outRate > 0 ? outRate : 48000
         decks = [Deck(index: 0, sampleRate: sampleRate), Deck(index: 1, sampleRate: sampleRate)]
@@ -42,6 +49,17 @@ final class AudioEngine {
         }
         engine.prepare()
         start()
+        // Headphones plugged in, an audio interface connected, an interruption ended: the engine stops; start it again.
+        NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
+            self?.running = false
+            self?.start()
+        }
+        #if os(iOS)
+        NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] n in
+            let type = (n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt).flatMap(AVAudioSession.InterruptionType.init)
+            if type == .ended { try? AVAudioSession.sharedInstance().setActive(true); self?.running = false; self?.start() }
+        }
+        #endif
     }
 
     func start() {
@@ -59,7 +77,7 @@ final class AudioEngine {
     var isRecording: Bool { recordLock.lock(); defer { recordLock.unlock() }; return recordFile != nil }
 
     func startRecording() throws -> URL {
-        let dir = FileManager.default.urls(for: .musicDirectory, in: .userDomainMask)[0].appendingPathComponent("DJBOX Recordings", isDirectory: true)
+        let dir = Platform.recordingsFolder
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
         let url = dir.appendingPathComponent("DJBOX-Mix-\(stamp).wav")

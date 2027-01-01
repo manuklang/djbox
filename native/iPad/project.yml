@@ -1,0 +1,75 @@
+# DJBOX for iPad – Xcode project description (XcodeGen).
+#   brew install xcodegen && cd native/iPad && xcodegen && open DJBOX-iPad.xcodeproj
+# The app shares all Swift sources with the Mac version (native/Sources/DJBOXNative) and uses DJBOXCore from the package.
+name: DJBOX-iPad
+options:
+  bundleIdPrefix: local.djbox
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+packages:
+  DJBOXNative:
+    path: ..
+targets:
+  DJBOX:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: ../Sources/DJBOXNative
+      - path: ../Resources/Fonts
+        buildPhase: resources
+      - path: Assets.xcassets
+    dependencies:
+      - package: DJBOXNative
+        product: DJBOXCore
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: DJBOX
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UILaunchScreen:
+          UIColorName: ""
+        UIRequiresFullScreen: true
+        UIStatusBarHidden: true
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIAppFonts:
+          - Rubik-Regular.ttf
+          - Rubik-Medium.ttf
+          - Rubik-SemiBold.ttf
+        UIBackgroundModes:
+          - audio
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        UISupportsDocumentBrowser: false
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_NAME: DJBOX
+        PRODUCT_BUNDLE_IDENTIFIER: local.djbox.ipad
+        TARGETED_DEVICE_FAMILY: "2"
+        MARKETING_VERSION: "1.3.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_PREVIEWS: YES
+        SUPPORTS_MACCATALYST: NO
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
+schemes:
+  DJBOX:
+    build:
+      targets:
+        DJBOX: all
+    run:
+      config: Debug

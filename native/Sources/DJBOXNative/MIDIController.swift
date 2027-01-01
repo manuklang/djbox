@@ -1,5 +1,9 @@
 import Foundation
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import CoreMIDI
 import Combine
 import DJBOXCore
@@ -289,7 +293,7 @@ final class MIDIController: ObservableObject {
                 case "fxOn": d.fxOn.toggle()
                 default:
                     if name.hasPrefix("hotcue"), let k = Int(name.dropFirst(6)), (1...8).contains(k) {
-                        if NSEvent.modifierFlags.contains(.shift) { d.deleteHotCue(k - 1) } else { d.hotCue(k - 1) }
+                        if Platform.shiftPressed { d.deleteHotCue(k - 1) } else { d.hotCue(k - 1) }
                         app.persist(d)
                     }
                 }

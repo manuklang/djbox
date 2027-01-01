@@ -1,5 +1,9 @@
 import SwiftUI
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 
 /// Rotary knob: drag vertically (⇧ = fine), double-click resets.
 struct Knob: View {
@@ -32,7 +36,7 @@ struct Knob: View {
             .contentShape(Circle())
             .gesture(DragGesture(minimumDistance: 0).onChanged { g in
                 if dragStart == nil { dragStart = value }
-                let fine = NSEvent.modifierFlags.contains(.shift) ? 0.2 : 1
+                let fine = Platform.shiftPressed ? 0.2 : 1
                 let span = range.upperBound - range.lowerBound
                 var v = (dragStart ?? value) - Double(g.translation.height) / 160 * span * fine
                 v = min(range.upperBound, max(range.lowerBound, v))
@@ -89,7 +93,7 @@ struct Fader: View {
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0).onChanged { g in
                 if dragStart == nil { dragStart = value }
-                let fine = NSEvent.modifierFlags.contains(.shift) ? 0.15 : 1
+                let fine = Platform.shiftPressed ? 0.15 : 1
                 var dn = Double(vertical ? -g.translation.height : g.translation.width) / Double(len) * fine
                 if inverted { dn = -dn }
                 value = min(range.upperBound, max(range.lowerBound, (dragStart ?? value) + dn * span))

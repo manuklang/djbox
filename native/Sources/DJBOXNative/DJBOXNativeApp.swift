@@ -1,7 +1,12 @@
 import SwiftUI
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import DJBOXCore
 
+#if os(macOS)
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
@@ -70,12 +75,25 @@ struct DJBOXNativeApp: App {
     }
 }
 
+#endif
+
 /// Automated end-to-end check used by CI: DJBOX_SELFTEST=<out dir>, DJBOX_SELFTEST_TRACKS=<a>:<b>:<c>
 @MainActor
 enum SelfTest {
     static func sleep(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1e9)) }
 
     static func snapshot(_ out: URL, _ report: inout [String: Any], name: String = "native-screenshot.png") {
+        #if os(iOS)
+        // iPad: render the key window (sheets included) into a PNG
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        guard let win = scenes.flatMap(\.windows).first(where: \.isKeyWindow) ?? scenes.first?.windows.first else { return }
+        let r = UIGraphicsImageRenderer(bounds: win.bounds)
+        let img = r.image { _ in win.drawHierarchy(in: win.bounds, afterScreenUpdates: true) }
+        if let png = img.pngData() {
+            try? png.write(to: out.appendingPathComponent(name.replacingOccurrences(of: "native-", with: "ipad-")))
+            report[name] = true
+        }
+        #else
         guard let win = NSApp.keyWindow ?? NSApp.windows.first(where: { $0.isVisible }), let view = win.contentView,
               let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
         view.cacheDisplay(in: view.bounds, to: rep)
@@ -83,6 +101,7 @@ enum SelfTest {
             try? png.write(to: out.appendingPathComponent(name))
             report[name] = true
         }
+        #endif
     }
 
     static func run(_ model: AppModel) async {
@@ -284,6 +303,7 @@ enum SelfTest {
             } catch { check(false, "Serato import: \(error)") }
         }
 
+        #if os(macOS)
         // ---------- Ableton Link: app session + a second peer in the network ----------
         let link = model.link!
         let m = model.master
@@ -323,6 +343,7 @@ enum SelfTest {
         while waited < 3 && link.peers != 0 { await sleep(0.1); waited += 0.1 }
         check(link.peers == 0, "Link: bye-bye removes the peer")
         link.setEnabled(false)
+        #endif
 
         report["checks"] = checks
         let failed = checks.filter { !($0["ok"] as? Bool ?? false) }.count

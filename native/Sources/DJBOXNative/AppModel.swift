@@ -1,4 +1,8 @@
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import AVFoundation
 import Combine
 import DJBOXCore
@@ -37,7 +41,11 @@ final class AppModel: ObservableObject {
     private(set) var automix: AutoMix!
     private(set) var midi: MIDIController?
     private(set) var link: LinkSync!
+    #if os(macOS)
     private(set) var autoTagger: AutoTaggerLink!
+    #endif
+    /// iPad: shows the Files picker for music.
+    @Published var showFileImporter = false
     @Published var importing: String?
     @Published var showMIDILearn = false
 
@@ -60,7 +68,11 @@ final class AppModel: ObservableObject {
         automix = AutoMix(app: self)
         midi = MIDIController(app: self)
         link = LinkSync(app: self)
+        #if os(macOS)
         autoTagger = AutoTaggerLink(app: self)
+        #else
+        scanMusicFolder()
+        #endif
         syncTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 60, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
@@ -134,6 +146,9 @@ final class AppModel: ObservableObject {
     }
 
     func importFiles() {
+        #if os(iOS)
+        showFileImporter = true
+        #else
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = true
@@ -141,7 +156,71 @@ final class AppModel: ObservableObject {
         panel.allowedContentTypes = [.audio, .folder]
         panel.message = "Musikdateien oder Ordner wählen"
         if panel.runModal() == .OK { addURLs(panel.urls) }
+        #endif
     }
+
+    /// The audio file of a track. On the iPad the app's container moves with updates, so a stored path is looked up
+    /// again in the music folder by its file name.
+    func resolvedPath(_ t: Track) -> String? {
+        guard let p = t.path else { return nil }
+        #if os(iOS)
+        if !FileManager.default.fileExists(atPath: p) {
+            let alt = Platform.musicFolder.appendingPathComponent((p as NSString).lastPathComponent).path
+            if FileManager.default.fileExists(atPath: alt) { return alt }
+        }
+        #endif
+        return p
+    }
+
+    #if os(iOS)
+    /// Files picked in the Files app (or dropped): copied into the app's music folder, then added like on the Mac.
+    func importPicked(_ urls: [URL]) {
+        let fm = FileManager.default
+        let dest = Platform.musicFolder
+        try? fm.createDirectory(at: dest, withIntermediateDirectories: true)
+        var copied: [URL] = []
+        for u in urls {
+            let scoped = u.startAccessingSecurityScopedResource()
+            defer { if scoped { u.stopAccessingSecurityScopedResource() } }
+            var isDir: ObjCBool = false
+            var files: [URL] = []
+            if fm.fileExists(atPath: u.path, isDirectory: &isDir), isDir.boolValue {
+                if let e = fm.enumerator(at: u, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) {
+                    for case let f as URL in e where Self.audioExtensions.contains(f.pathExtension.lowercased()) { files.append(f) }
+                }
+            } else if Self.audioExtensions.contains(u.pathExtension.lowercased()) {
+                files.append(u)
+            }
+            for f in files {
+                if f.deletingLastPathComponent().standardizedFileURL == dest.standardizedFileURL { copied.append(f); continue }
+                var target = dest.appendingPathComponent(f.lastPathComponent)
+                var n = 2
+                while fm.fileExists(atPath: target.path) {
+                    // same file imported again: reuse it
+                    if let a = try? fm.attributesOfItem(atPath: target.path)[.size] as? Int, let b = try? fm.attributesOfItem(atPath: f.path)[.size] as? Int, a == b { break }
+                    target = dest.appendingPathComponent("\(f.deletingPathExtension().lastPathComponent) \(n).\(f.pathExtension)"); n += 1
+                }
+                if !fm.fileExists(atPath: target.path) {
+                    do { try fm.copyItem(at: f, to: target) } catch { showToast("„\(f.lastPathComponent)“ konnte nicht kopiert werden"); continue }
+                }
+                copied.append(target)
+            }
+        }
+        var pl: String? = nil
+        if case let .playlist(id) = view { pl = id }
+        addURLs(copied, toPlaylist: pl)
+    }
+
+    /// Music put into "DJBOX / Musik" with the Files app or the Finder joins the collection on start.
+    func scanMusicFolder() {
+        let dest = Platform.musicFolder
+        try? FileManager.default.createDirectory(at: dest, withIntermediateDirectories: true)
+        let known = Set(tracks.compactMap { $0.path.map { ($0 as NSString).lastPathComponent } })
+        let files = ((try? FileManager.default.contentsOfDirectory(at: dest, includingPropertiesForKeys: nil)) ?? [])
+            .filter { Self.audioExtensions.contains($0.pathExtension.lowercased()) && !known.contains($0.lastPathComponent) }
+        if !files.isEmpty { addURLs(files) }
+    }
+    #endif
 
     func addURLs(_ urls: [URL], toPlaylist plId: String? = nil) {
         var files: [URL] = []
@@ -207,9 +286,11 @@ final class AppModel: ObservableObject {
         }
     }
 
+    #if os(macOS)
     func openInAutoTagger(_ ids: Set<Track.ID>) {
         autoTagger.open(visibleTracks.filter { ids.contains($0.id) })
     }
+    #endif
 
     func removeTracks(_ ids: Set<String>) {
         tracks.removeAll { ids.contains($0.id) }
@@ -251,6 +332,8 @@ final class AppModel: ObservableObject {
 
     enum ImportSource { case rekordbox, traktor, serato }
 
+    #if os(macOS)
+
     func importLibrary(_ src: ImportSource) {
         switch src {
         case .rekordbox:
@@ -283,6 +366,7 @@ final class AppModel: ObservableObject {
         panel.allowsOtherFileTypes = true
         return panel.runModal() == .OK ? panel.url : nil
     }
+    #endif
 
     private func runImport(_ label: String, _ work: @escaping @Sendable () throws -> LibraryImport.Result) {
         importing = label
@@ -327,7 +411,7 @@ final class AppModel: ObservableObject {
         guard !analyzing else { return }
         guard let id = queue.first else { analysisStatus = ""; return }
         queue.removeFirst()
-        guard let t = track(id), let path = t.path else { pump(); return }
+        guard let t = track(id), let path = resolvedPath(t) else { pump(); return }
         analyzing = true
         analysisStatus = "Analysiere \(queue.count + 1) Track\(queue.count == 0 ? "" : "s") …"
         let sr = engine.sampleRate
@@ -368,7 +452,7 @@ final class AppModel: ObservableObject {
     // MARK: - decks
 
     func loadTrack(_ t: Track, deck deckIndex: Int? = nil, completion: ((Bool) -> Void)? = nil) {
-        guard let path = t.path else { completion?(false); return }
+        guard let path = resolvedPath(t) else { completion?(false); return }
         var di = deckIndex
         if di == nil { di = decks.firstIndex { !$0.loaded } ?? decks.firstIndex { !$0.isPlaying } }
         guard let index = di else { showToast("Beide Decks laufen – erst ein Deck pausieren"); completion?(false); return }
@@ -492,8 +576,12 @@ final class AppModel: ObservableObject {
     func toggleRecording() {
         if recording {
             if let url = engine.stopRecording() {
+                #if os(macOS)
                 showToast("Mix gespeichert: \(url.lastPathComponent)")
                 NSWorkspace.shared.activateFileViewerSelecting([url])
+                #else
+                showToast("Mix gespeichert: Dateien › DJBOX › Aufnahmen › \(url.lastPathComponent)")
+                #endif
             }
             recording = false
         } else {
@@ -504,6 +592,7 @@ final class AppModel: ObservableObject {
 
     // MARK: - keyboard
 
+    #if os(macOS)
     /// Returns true when the key was handled.
     func handleKey(_ e: NSEvent, down: Bool) -> Bool {
         if e.modifierFlags.contains(.command) { return false }
@@ -556,4 +645,5 @@ final class AppModel: ObservableObject {
         }
         return true
     }
+    #endif
 }

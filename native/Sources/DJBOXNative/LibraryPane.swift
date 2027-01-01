@@ -1,5 +1,9 @@
 import SwiftUI
+#if os(macOS)
 import AppKit
+#else
+import UIKit
+#endif
 import UniformTypeIdentifiers
 import DJBOXCore
 
@@ -28,7 +32,11 @@ struct LibraryPane: View {
         .dropDestination(for: URL.self) { urls, _ in
             var pl: String? = nil
             if case let .playlist(id) = model.view { pl = id }
+            #if os(iOS)
+            model.importPicked(urls)
+            #else
             model.addURLs(urls, toPlaylist: pl)
+            #endif
             return true
         }
     }
@@ -65,6 +73,7 @@ struct LibraryPane: View {
             Spacer(minLength: 4)
             Button { model.importFiles() } label: { Text("Dateien importieren …").frame(maxWidth: .infinity) }
                 .buttonStyle(PillButtonStyle(prominent: true, height: 28)).help("Musikdateien oder Ordner importieren").padding(.bottom, 4)
+            #if os(macOS)
             Menu {
                 Button("Rekordbox (XML-Export) …") { model.importLibrary(.rekordbox) }
                 Button("Traktor (collection.nml)") { model.importLibrary(.traktor) }
@@ -80,6 +89,7 @@ struct LibraryPane: View {
             }
             .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
             .help("Tracks, Beatgrids, Hot Cues, Tonarten und Playlists aus Rekordbox, Traktor, Serato oder DJBOX übernehmen")
+            #endif
         }
         .padding(.horizontal, 10).padding(.top, 4).padding(.bottom, 12)
     }
@@ -200,7 +210,9 @@ struct LibraryPane: View {
         }
         .font(.rubik(13))
         .scrollContentBackground(.hidden)
+        #if os(macOS)
         .alternatingRowBackgrounds(.disabled)
+        #endif
         .tint(Theme.accent)
         .contextMenu(forSelectionType: Track.ID.self) { ids in
             if let id = ids.first, let t = model.track(id) {
@@ -210,11 +222,15 @@ struct LibraryPane: View {
                 ForEach(model.playlists) { p in
                     Button("Zu „\(p.name)“ hinzufügen") { model.addToPlaylist(p.id, Array(ids)) }
                 }
+                #if os(macOS)
                 Button(ids.count == 1 ? "Im Auto-Tagger bearbeiten" : "\(ids.count) Tracks im Auto-Tagger bearbeiten") { model.openInAutoTagger(ids) }
+                #endif
                 Button("Neue Playlist aus Auswahl …") { pendingTrackIds = Array(ids); renaming = nil; newPlaylistName = uniqueName(); askingName = true }
+                #if os(macOS)
                 if let path = t.path {
                     Button("Im Finder zeigen") { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) }
                 }
+                #endif
                 Divider()
                 if let plId = model.currentPlaylistId {
                     Button("Aus Playlist entfernen") {
@@ -234,15 +250,17 @@ struct LibraryPane: View {
                 VStack(spacing: 8) {
                     LogoMark(color: Theme.accent).frame(width: 44, height: 44)
                     Text("Deine Bibliothek ist leer").font(.rubik(18, .medium))
-                    Text("Ziehe Musikdateien oder Ordner hierher – oder importiere sie.").libraryText(secondary: true)
+                    Text(Platform.isPad ? "Importiere Musik aus der Dateien-App – oder lege sie dort in „DJBOX › Musik“." : "Ziehe Musikdateien oder Ordner hierher – oder importiere sie.").libraryText(secondary: true)
                     HStack {
                         Button("Dateien oder Ordner wählen") { model.importFiles() }.buttonStyle(PillButtonStyle(prominent: true))
+                        #if os(macOS)
                         Menu("Bibliothek importieren") {
                             Button("Rekordbox (XML-Export) …") { model.importLibrary(.rekordbox) }
                             Button("Traktor") { model.importLibrary(.traktor) }
                             Button("Serato") { model.importLibrary(.serato) }
                             Button("DJBOX (Electron)") { model.importFromElectronDJBOX() }
                         }.menuStyle(.button).buttonStyle(PillButtonStyle()).fixedSize()
+                        #endif
                     }
                     Text("MP3 · WAV · AIFF · FLAC · ALAC · M4A/AAC").font(.rubik(10)).libraryText(secondary: true)
                 }

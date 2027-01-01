@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import DJBOXCore
 
@@ -54,3 +55,4 @@ final class AutoTaggerLink {
             .max { $0.1.compare($1.1, options: .numeric) == .orderedAscending }?.0
     }
 }
+#endif
