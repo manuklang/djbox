@@ -36,6 +36,10 @@ jobs:
           }
           echo "IPAD=$(pick 'iPad Pro 11,iPad Air 11' iPad)" >> "$GITHUB_ENV"
           echo "IPHONE=$(pick 'iPhone 16 Pro,iPhone 17 Pro,iPhone 15 Pro' iPhone)" >> "$GITHUB_ENV"
+          # boot both now: the first boot of a simulator takes minutes, the build runs meanwhile
+          source "$GITHUB_ENV"
+          xcrun simctl boot "$IPAD" || true
+          xcrun simctl boot "$IPHONE" || true
 
       - name: App für den Simulator bauen
         run: |
@@ -64,13 +68,12 @@ jobs:
             export SIMCTL_CHILD_DJBOX_SELFTEST_IMPORT="$RUNNER_TEMP/fixtures"
             export SIMCTL_CHILD_DJBOX_SELFTEST_TRACKS="$PWD/test-audio/Test Artist - Night Drive (124 Am).wav:$PWD/test-audio/Demo Crew - Sunrise (128 C).wav:$PWD/test-audio/Liquid Unit - Rain (174 Em).aiff"
             xcrun simctl launch --console-pty "$UDID" local.djbox.ios > "$OUT/log.txt" 2>&1 &
-            for i in $(seq 1 300); do [ -f "$OUT/selftest.json" ] && break; sleep 1; done
+            for i in $(seq 1 600); do [ -f "$OUT/selftest.json" ] && break; sleep 1; done
             sleep 2
             echo "===== $2"
             grep -E "SELFTEST|AUTOMIX" "$OUT/log.txt" || tail -60 "$OUT/log.txt"
             [ -f "$OUT/selftest.json" ] || { echo "kein Ergebnis"; return 1; }
             python3 -c "import json,sys; r=json.load(open(sys.argv[1])); print('failed:', r.get('failed')); sys.exit(1 if r.get('failed', 1) else 0)" "$OUT/selftest.json"
-            xcrun simctl shutdown "$UDID" || true
           }
           ok=0
           selftest "$IPAD" ipad-selftest || ok=1
