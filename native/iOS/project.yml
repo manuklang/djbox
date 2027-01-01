@@ -1,7 +1,7 @@
-# DJBOX for iPad – Xcode project description (XcodeGen).
-#   brew install xcodegen && cd native/iPad && xcodegen && open DJBOX-iPad.xcodeproj
+# DJBOX for iPad and iPhone – Xcode project description (XcodeGen).
+#   brew install xcodegen && cd native/iOS && xcodegen && open DJBOX-iOS.xcodeproj
 # The app shares all Swift sources with the Mac version (native/Sources/DJBOXNative) and uses DJBOXCore from the package.
-name: DJBOX-iPad
+name: DJBOX-iOS
 options:
   bundleIdPrefix: local.djbox
   deploymentTarget:
@@ -55,8 +55,8 @@ targets:
     settings:
       base:
         PRODUCT_NAME: DJBOX
-        PRODUCT_BUNDLE_IDENTIFIER: local.djbox.ipad
-        TARGETED_DEVICE_FAMILY: "2"
+        PRODUCT_BUNDLE_IDENTIFIER: local.djbox.ios
+        TARGETED_DEVICE_FAMILY: "1,2"
         MARKETING_VERSION: "1.3.0"
         CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "5.0"

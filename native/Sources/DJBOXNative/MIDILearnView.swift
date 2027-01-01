@@ -81,7 +81,8 @@ struct MIDILearnView: View {
         .padding(20)
         .font(.rubik(13))
         .foregroundStyle(Theme.text)
-        .frame(width: 740, height: 580)
+        .frame(maxWidth: Platform.isPhone ? .infinity : 740, maxHeight: Platform.isPhone ? .infinity : 580)
+        .frame(width: Platform.isPhone ? nil : 740, height: Platform.isPhone ? nil : 580)
         .background(Theme.shell)
         .preferredColorScheme(.dark)
         .onDisappear { midi.learnTarget = nil }

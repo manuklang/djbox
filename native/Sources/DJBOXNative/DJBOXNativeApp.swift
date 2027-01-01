@@ -90,7 +90,7 @@ enum SelfTest {
         let r = UIGraphicsImageRenderer(bounds: win.bounds)
         let img = r.image { _ in win.drawHierarchy(in: win.bounds, afterScreenUpdates: true) }
         if let png = img.pngData() {
-            try? png.write(to: out.appendingPathComponent(name.replacingOccurrences(of: "native-", with: "ipad-")))
+            try? png.write(to: out.appendingPathComponent(name.replacingOccurrences(of: "native-", with: Platform.isPhone ? "iphone-" : "ipad-")))
             report[name] = true
         }
         #else

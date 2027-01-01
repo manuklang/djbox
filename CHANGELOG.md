@@ -2,11 +2,12 @@
 
 ## Unveröffentlicht
 
-### DJBOX für iPad (neu)
+### DJBOX für iPad und iPhone (neu)
+- **iPhone:** eine App für beide Geräte; auf dem iPhone ein kompaktes Querformat-Layout mit zwei Decks, Jog-Wheels, vier Hot Cues, Loops, schmalem Mixer und der Bibliothek als eigenem Fenster
 - Dieselbe App auf dem iPad (iPadOS 17+, Querformat, Vollbild): zwei Decks, Mixer, Sync, Auto-Mix, Hot Cues, Loops, Effekte, Aufnahme, DDJ-GRV6 und MIDI-Learn
 - Musik über die Dateien-App importieren oder in den Ordner *DJBOX › Musik* legen; Aufnahmen in *DJBOX › Aufnahmen*
 - Spielt im Hintergrund weiter und hält den Bildschirm während eines Sets an
-- Mac und iPad teilen sich den Swift-Code; jede Änderung wird im iPad-Simulator mit demselben Selbsttest geprüft
+- Mac, iPad und iPhone teilen sich den Swift-Code; jede Änderung wird in den Simulatoren für iPad und iPhone mit demselben Selbsttest geprüft
 
 ## 1.3.0
 

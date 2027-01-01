@@ -24,26 +24,28 @@ Hast du „DJBOX Native“ benutzt? Das ist dieselbe App unter neuem Namen; Bibl
 Die ältere [DJBOX (Electron)](docs/ELECTRON.md) heißt im Programme-Ordner ebenfalls `DJBOX.app`. Benenne sie vorher um,
 wenn du beide behalten willst.
 
-## DJBOX auf dem iPad
+## DJBOX auf iPad und iPhone
 
-Dieselbe App läuft auch auf dem iPad (iPadOS 17 oder neuer, Querformat): Decks, Mixer, Sync, Auto-Mix, Hot Cues, Loops,
-Effekte, Aufnahme, DDJ-GRV6 und MIDI-Learn per USB-Controller. Es ist derselbe Swift-Code wie auf dem Mac.
+Dieselbe App läuft auch auf iPad und iPhone (iOS/iPadOS 17 oder neuer, Querformat): Decks, Mixer, Sync, Auto-Mix,
+Hot Cues, Loops, Effekte, Aufnahme, DDJ-GRV6 und MIDI-Learn per USB-Controller. Es ist derselbe Swift-Code wie auf dem
+Mac. Auf dem iPhone gibt es ein kompaktes Layout: zwei Decks mit Jog-Wheel, vier Hot Cues und Loops, ein schmaler Mixer,
+die Bibliothek öffnet sich über *Bibliothek* als eigenes Fenster.
 
-**Installieren:** Apple lässt Apps außerhalb des App Stores nur mit einer Signatur auf das iPad. Es gibt zwei Wege:
+**Installieren:** Apple lässt Apps außerhalb des App Stores nur mit einer Signatur aufs Gerät. Es gibt zwei Wege:
 
-- **Ohne Mac-Programmierkenntnisse:** `DJBOX-iPad-…-unsigned.ipa` vom
-  [neuesten iPad-Build](https://github.com/manuklang/djbox/releases/tag/ipad-latest) laden und mit
-  [Sideloadly](https://sideloadly.io) oder [AltStore](https://altstore.io) und deiner Apple-ID aufs iPad bringen.
-  Mit einer kostenlosen Apple-ID muss die App alle 7 Tage neu signiert werden.
-- **Mit Xcode:** `brew install xcodegen`, dann `cd native/iPad && xcodegen && open DJBOX-iPad.xcodeproj`. In Xcode unter
-  *Signing & Capabilities* dein Team wählen, iPad anschließen und auf Run klicken.
+- **Ohne Programmierkenntnisse:** `DJBOX-iOS-…-unsigned.ipa` vom
+  [neuesten iOS-Build](https://github.com/manuklang/djbox/releases/tag/ios-latest) laden und mit
+  [Sideloadly](https://sideloadly.io) oder [AltStore](https://altstore.io) und deiner Apple-ID auf iPad oder iPhone
+  bringen. Mit einer kostenlosen Apple-ID muss die App alle 7 Tage neu signiert werden.
+- **Mit Xcode:** `brew install xcodegen`, dann `cd native/iOS && xcodegen && open DJBOX-iOS.xcodeproj`. In Xcode unter
+  *Signing & Capabilities* dein Team wählen, Gerät anschließen und auf Run klicken.
 
-**Musik aufs iPad:** In DJBOX *Dateien importieren* tippen und Songs oder Ordner aus der Dateien-App wählen. Oder die
-Musik in der Dateien-App (oder im Finder bei angeschlossenem iPad) in den Ordner *DJBOX › Musik* legen; DJBOX nimmt sie
-beim nächsten Öffnen auf. Aufnahmen landen in *DJBOX › Aufnahmen*.
+**Musik aufs Gerät:** In DJBOX *Dateien importieren* (iPhone: *Bibliothek › +*) tippen und Songs oder Ordner aus der
+Dateien-App wählen. Oder die Musik in der Dateien-App (oder im Finder bei angeschlossenem Gerät) in den Ordner
+*DJBOX › Musik* legen; DJBOX nimmt sie beim nächsten Öffnen auf. Aufnahmen landen in *DJBOX › Aufnahmen*.
 
-**Nur auf dem Mac:** Ableton Link (braucht auf dem iPad eine Sondergenehmigung von Apple), der Import aus Rekordbox,
-Traktor und Serato, die Verbindung mit Auto-Tagger und die Tastaturkürzel.
+**Nur auf dem Mac:** Ableton Link (braucht auf iPad und iPhone eine Sondergenehmigung von Apple), der Import aus
+Rekordbox, Traktor und Serato, die Verbindung mit Auto-Tagger und die Tastaturkürzel.
 
 ## Loslegen
 
@@ -95,12 +97,12 @@ cd native && swift test && bash build-app.sh
 ```
 
 Du brauchst Xcode 16 oder neuer. GitHub Actions testet jede Änderung samt Selbsttest der fertigen App auf einem Mac
-und im iPad-Simulator.
+und in den Simulatoren für iPad und iPhone.
 
 | Ordner | Inhalt |
 |---|---|
-| `native/` | DJBOX in Swift (Mac und iPad) |
-| `native/iPad/` | iPad-Projekt (XcodeGen), teilt den Code mit dem Mac |
+| `native/` | DJBOX in Swift (Mac, iPad und iPhone) |
+| `native/iOS/` | iPad- und iPhone-Projekt (XcodeGen), teilt den Code mit dem Mac |
 | `main/`, `renderer/`, `scripts/` | [DJBOX (Electron)](docs/ELECTRON.md) |
 | `site/` | Webseiten für DJBOX und Auto-Tagger |
 

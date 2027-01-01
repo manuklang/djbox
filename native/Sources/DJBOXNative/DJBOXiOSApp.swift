@@ -3,9 +3,10 @@ import SwiftUI
 import UIKit
 import DJBOXCore
 
-/// DJBOX on the iPad: the same decks, mixer and library as on the Mac, in landscape, full screen.
+/// DJBOX on the iPad and the iPhone: the same decks, mixer and library as on the Mac, in landscape, full screen.
+/// The iPhone gets a compact layout (`CompactContentView`).
 @main
-struct DJBOXiPadApp: App {
+struct DJBOXiOSApp: App {
     @StateObject private var model: AppModel
     @Environment(\.scenePhase) private var phase
 
@@ -18,7 +19,9 @@ struct DJBOXiPadApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            Group {
+                if UIDevice.current.userInterfaceIdiom == .phone { CompactContentView() } else { ContentView() }
+            }
                 .environmentObject(model)
                 .statusBarHidden(true)
                 .persistentSystemOverlays(.hidden)

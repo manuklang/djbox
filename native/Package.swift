@@ -6,7 +6,7 @@ let package = Package(
     platforms: [.macOS(.v14), .iOS(.v17)],
     products: [
         .executable(name: "DJBOXNative", targets: ["DJBOXNative"]),
-        .library(name: "DJBOXCore", targets: ["DJBOXCore"]),      // used by the iPad app (native/iPad)
+        .library(name: "DJBOXCore", targets: ["DJBOXCore"]),      // used by the iPad/iPhone app (native/iOS)
     ],
     targets: [
         .target(name: "DJBOXCore", path: "Sources/DJBOXCore"),

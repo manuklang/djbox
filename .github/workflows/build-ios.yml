@@ -1,0 +1,113 @@
+name: Build iOS app (iPad + iPhone)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['main', 'claude/**']
+    paths: ['native/**', '.github/workflows/build-ios.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain + Xcode-Projekt erzeugen (XcodeGen)
+        run: |
+          xcodebuild -version
+          brew install xcodegen
+          cd native/iOS && xcodegen
+
+      - name: Simulatoren wählen (iPad + iPhone)
+        run: |
+          pick() {
+            xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          prefixes, fallback = sys.argv[1].split(","), sys.argv[2]
+          d = json.load(sys.stdin)["devices"]
+          ios = [(rt, x) for rt, l in d.items() if "iOS" in rt for x in l]
+          pick = [t for t in ios if t[1]["name"].startswith(tuple(prefixes))] or [t for t in ios if fallback in t[1]["name"]]
+          pick.sort(key=lambda t: t[0])
+          print(pick[-1][1]["udid"])
+          print(pick[-1][1]["name"], pick[-1][0], file=sys.stderr)' "$1" "$2"
+          }
+          echo "IPAD=$(pick 'iPad Pro 11,iPad Air 11' iPad)" >> "$GITHUB_ENV"
+          echo "IPHONE=$(pick 'iPhone 16 Pro,iPhone 17 Pro,iPhone 15 Pro' iPhone)" >> "$GITHUB_ENV"
+
+      - name: App für den Simulator bauen
+        run: |
+          set -o pipefail
+          xcodebuild -project native/iOS/DJBOX-iOS.xcodeproj -scheme DJBOX -configuration Release \
+            -destination "id=$IPAD" -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build \
+            > "$RUNNER_TEMP/build-sim.log" 2>&1 || { grep -E "error:" "$RUNNER_TEMP/build-sim.log" | head -60; tail -40 "$RUNNER_TEMP/build-sim.log"; exit 1; }
+          grep -c "warning:" "$RUNNER_TEMP/build-sim.log" || true
+
+      - name: Testsignale + Import-Fixtures erzeugen
+        run: |
+          node scripts/make-test-audio.mjs
+          mkdir -p "$RUNNER_TEMP/fixtures"
+          node -e "import('./scripts/make-import-fixtures.mjs').then((m) => m.makeFixtures(process.argv[1]))" "$RUNNER_TEMP/fixtures"
+
+      - name: Selbsttest im Simulator (iPad und iPhone)
+        run: |
+          selftest() {
+            local UDID="$1" OUT="$GITHUB_WORKSPACE/$2"
+            mkdir -p "$OUT"
+            xcrun simctl boot "$UDID" || true
+            xcrun simctl bootstatus "$UDID" -b > /dev/null
+            xcrun simctl install "$UDID" "$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator/DJBOX.app"
+            export SIMCTL_CHILD_DJBOX_SELFTEST="$OUT"
+            export SIMCTL_CHILD_DJBOX_NATIVE_DATA="$(mktemp -d)"
+            export SIMCTL_CHILD_DJBOX_SELFTEST_IMPORT="$RUNNER_TEMP/fixtures"
+            export SIMCTL_CHILD_DJBOX_SELFTEST_TRACKS="$PWD/test-audio/Test Artist - Night Drive (124 Am).wav:$PWD/test-audio/Demo Crew - Sunrise (128 C).wav:$PWD/test-audio/Liquid Unit - Rain (174 Em).aiff"
+            xcrun simctl launch --console-pty "$UDID" local.djbox.ios > "$OUT/log.txt" 2>&1 &
+            for i in $(seq 1 300); do [ -f "$OUT/selftest.json" ] && break; sleep 1; done
+            sleep 2
+            echo "===== $2"
+            grep -E "SELFTEST|AUTOMIX" "$OUT/log.txt" || tail -60 "$OUT/log.txt"
+            [ -f "$OUT/selftest.json" ] || { echo "kein Ergebnis"; return 1; }
+            python3 -c "import json,sys; r=json.load(open(sys.argv[1])); print('failed:', r.get('failed')); sys.exit(1 if r.get('failed', 1) else 0)" "$OUT/selftest.json"
+            xcrun simctl shutdown "$UDID" || true
+          }
+          ok=0
+          selftest "$IPAD" ipad-selftest || ok=1
+          selftest "$IPHONE" iphone-selftest || ok=1
+          exit $ok
+
+      - name: Geräte-Build (unsigniertes IPA)
+        run: |
+          set -o pipefail
+          xcodebuild -project native/iOS/DJBOX-iOS.xcodeproj -scheme DJBOX -configuration Release \
+            -destination "generic/platform=iOS" -derivedDataPath "$RUNNER_TEMP/dd-dev" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build \
+            > "$RUNNER_TEMP/build-dev.log" 2>&1 || { grep -E "error:" "$RUNNER_TEMP/build-dev.log" | head -60; tail -40 "$RUNNER_TEMP/build-dev.log"; exit 1; }
+          VERSION=$(grep -m1 'MARKETING_VERSION: "' native/iOS/project.yml | sed -E 's/.*"(.*)".*/\1/')
+          mkdir -p dist/Payload
+          cp -R "$RUNNER_TEMP/dd-dev/Build/Products/Release-iphoneos/DJBOX.app" dist/Payload/
+          (cd dist && zip -qry "DJBOX-iOS-$VERSION-unsigned.ipa" Payload && rm -rf Payload)
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: DJBOX-iOS
+          path: |
+            dist/*.ipa
+            ipad-selftest/*
+            iphone-selftest/*
+          if-no-files-found: warn
+
+      - name: Download-Release aktualisieren
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete ipad-latest --yes --cleanup-tag || true
+          gh release delete ios-latest --yes --cleanup-tag || true
+          gh release create ios-latest dist/*.ipa ipad-selftest/*.png iphone-selftest/*.png \
+            --prerelease --target "$GITHUB_SHA" \
+            --title "DJBOX für iPad und iPhone – neuester Build" \
+            --notes "DJBOX für iPad und iPhone (iOS/iPadOS 17+, Querformat). Eine App für beide Geräte; das iPhone bekommt ein kompaktes Layout. Das IPA ist unsigniert: mit Sideloadly oder AltStore und der eigenen Apple-ID installieren, oder das Projekt in Xcode öffnen (siehe README, Abschnitt iPad und iPhone)."

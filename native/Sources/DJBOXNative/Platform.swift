@@ -15,6 +15,15 @@ enum Platform {
         #endif
     }
 
+    /// iPhone: compact layout.
+    @MainActor static var isPhone: Bool {
+        #if os(iOS)
+        return UIDevice.current.userInterfaceIdiom == .phone
+        #else
+        return false
+        #endif
+    }
+
     /// ⇧ held (fine adjustment on knobs, delete a hot cue). The iPad uses long press / context menus instead.
     @MainActor static var shiftPressed: Bool {
         #if os(macOS)
