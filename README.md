@@ -24,6 +24,27 @@ Hast du „DJBOX Native“ benutzt? Das ist dieselbe App unter neuem Namen; Bibl
 Die ältere [DJBOX (Electron)](docs/ELECTRON.md) heißt im Programme-Ordner ebenfalls `DJBOX.app`. Benenne sie vorher um,
 wenn du beide behalten willst.
 
+## DJBOX auf dem iPad
+
+Dieselbe App läuft auch auf dem iPad (iPadOS 17 oder neuer, Querformat): Decks, Mixer, Sync, Auto-Mix, Hot Cues, Loops,
+Effekte, Aufnahme, DDJ-GRV6 und MIDI-Learn per USB-Controller. Es ist derselbe Swift-Code wie auf dem Mac.
+
+**Installieren:** Apple lässt Apps außerhalb des App Stores nur mit einer Signatur auf das iPad. Es gibt zwei Wege:
+
+- **Ohne Mac-Programmierkenntnisse:** `DJBOX-iPad-…-unsigned.ipa` vom
+  [neuesten iPad-Build](https://github.com/manuklang/djbox/releases/tag/ipad-latest) laden und mit
+  [Sideloadly](https://sideloadly.io) oder [AltStore](https://altstore.io) und deiner Apple-ID aufs iPad bringen.
+  Mit einer kostenlosen Apple-ID muss die App alle 7 Tage neu signiert werden.
+- **Mit Xcode:** `brew install xcodegen`, dann `cd native/iPad && xcodegen && open DJBOX-iPad.xcodeproj`. In Xcode unter
+  *Signing & Capabilities* dein Team wählen, iPad anschließen und auf Run klicken.
+
+**Musik aufs iPad:** In DJBOX *Dateien importieren* tippen und Songs oder Ordner aus der Dateien-App wählen. Oder die
+Musik in der Dateien-App (oder im Finder bei angeschlossenem iPad) in den Ordner *DJBOX › Musik* legen; DJBOX nimmt sie
+beim nächsten Öffnen auf. Aufnahmen landen in *DJBOX › Aufnahmen*.
+
+**Nur auf dem Mac:** Ableton Link (braucht auf dem iPad eine Sondergenehmigung von Apple), der Import aus Rekordbox,
+Traktor und Serato, die Verbindung mit Auto-Tagger und die Tastaturkürzel.
+
 ## Loslegen
 
 1. Dateien oder Ordner in die Bibliothek ziehen. BPM, Beatgrid, Tonart und Wellenform werden im Hintergrund analysiert.
@@ -73,11 +94,13 @@ Leerst du ein Feld im Auto-Tagger, behält DJBOX den alten Wert.
 cd native && swift test && bash build-app.sh
 ```
 
-Du brauchst Xcode 16 oder neuer. GitHub Actions testet jede Änderung samt Selbsttest der fertigen App auf einem Mac.
+Du brauchst Xcode 16 oder neuer. GitHub Actions testet jede Änderung samt Selbsttest der fertigen App auf einem Mac
+und im iPad-Simulator.
 
 | Ordner | Inhalt |
 |---|---|
-| `native/` | DJBOX in Swift |
+| `native/` | DJBOX in Swift (Mac und iPad) |
+| `native/iPad/` | iPad-Projekt (XcodeGen), teilt den Code mit dem Mac |
 | `main/`, `renderer/`, `scripts/` | [DJBOX (Electron)](docs/ELECTRON.md) |
 | `site/` | Webseiten für DJBOX und Auto-Tagger |
 

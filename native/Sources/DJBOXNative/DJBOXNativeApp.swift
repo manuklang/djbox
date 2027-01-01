@@ -138,11 +138,13 @@ enum SelfTest {
 
         model.togglePlay(A)
         let p0 = A.position()
+        let w0 = Date()
         await sleep(1.5)
         let p1 = A.position()
+        let wall = Date().timeIntervalSince(w0)      // a slow simulator can sleep much longer than asked
         report["deckAAdvance"] = p1 - p0
         check(model.engine.running, "AVAudioEngine running")
-        check(abs((p1 - p0) - 1.5) < 0.25, "deck A plays in real time (\(String(format: "%.2f", p1 - p0)) s)")
+        check(abs((p1 - p0) - wall) < 0.25, "deck A plays in real time (\(String(format: "%.2f", p1 - p0)) s in \(String(format: "%.2f", wall)) s)")
         check(A.peakL > 0.02, "audio signal on channel A (peak \(A.peakL))")
 
         model.toggleSync(B)
