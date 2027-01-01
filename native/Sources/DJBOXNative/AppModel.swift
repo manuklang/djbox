@@ -416,7 +416,7 @@ final class AppModel: ObservableObject {
         analysisStatus = "Analysiere \(queue.count + 1) Track\(queue.count == 0 ? "" : "s") …"
         let sr = engine.sampleRate
         let store = self.store
-        Task.detached(priority: .utility) {
+        Task.detached(priority: .userInitiated) {   // .utility starves while the UI is busy (seen in the iPad simulator)
             var result: TrackAnalysis? = store.loadAnalysis(id)
             var errorText: String?
             if result == nil {
