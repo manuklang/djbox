@@ -72,7 +72,7 @@ jobs:
             -destination "generic/platform=iOS" -derivedDataPath "$RUNNER_TEMP/dd-dev" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build \
             > "$RUNNER_TEMP/build-dev.log" 2>&1 || { grep -E "error:" "$RUNNER_TEMP/build-dev.log" | head -60; tail -40 "$RUNNER_TEMP/build-dev.log"; exit 1; }
-          VERSION=$(grep -m1 'MARKETING_VERSION' native/iPad/project.yml | sed -E 's/.*"(.*)".*/\1/')
+          VERSION=$(grep -m1 'MARKETING_VERSION: "' native/iPad/project.yml | sed -E 's/.*"(.*)".*/\1/')
           mkdir -p dist/Payload
           cp -R "$RUNNER_TEMP/dd-dev/Build/Products/Release-iphoneos/DJBOX.app" dist/Payload/
           (cd dist && zip -qry "DJBOX-iPad-$VERSION-unsigned.ipa" Payload && rm -rf Payload)
