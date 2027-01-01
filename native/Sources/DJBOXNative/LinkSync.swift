@@ -67,6 +67,8 @@ final class LinkSync: ObservableObject {
     /// 60 Hz from the app tick.
     func tick() {
         guard enabled, let p = peer else { return }
+        let count = p.numPeers
+        if count != peers { peers = count }            // also catches changes without a notification
         let n = peers
         let sBpm = p.bpm
         if abs(sBpm - sessionBpm) > 0.005 { sessionBpm = sBpm }

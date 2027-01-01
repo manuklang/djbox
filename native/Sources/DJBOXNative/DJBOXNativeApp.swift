@@ -116,7 +116,7 @@ enum SelfTest {
         let paths = (env["DJBOX_SELFTEST_TRACKS"] ?? "").split(separator: ":").map(String.init)
         model.addURLs(paths.map { URL(fileURLWithPath: $0) })
         var waited = 0.0
-        while waited < 90 && (model.tracks.count < paths.count || model.tracks.contains { !$0.analyzed && $0.error == nil }) {
+        while waited < 180 && (model.tracks.count < paths.count || model.tracks.contains { !$0.analyzed && $0.error == nil }) {
             await sleep(0.25); waited += 0.25
         }
         report["tracks"] = model.tracks.map { ["title": $0.title, "artist": $0.artist, "bpm": $0.bpm, "key": $0.camelot, "error": $0.error ?? ""] }

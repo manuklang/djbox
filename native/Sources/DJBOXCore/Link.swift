@@ -360,10 +360,11 @@ public final class LinkPeer {
               let sess = e[LinkPeer.kSess], sess.count == 8 else { return }
         var mep: (UInt32, UInt16)?
         if let m = e[LinkPeer.kMep4], m.count == 6 { mep = (LinkPeer.rd32(m, 0), UInt16(m[4]) << 8 | UInt16(m[5])) }
-        let isNew = peers[ident] == nil
+        let old = peers[ident]
         peers[ident] = Peer(id: ident, sessionId: sess, timeline: tl, mep: mep, seen: Date(), ttl: ttl, gw: gi)
         sawSessionTimeline(sess, tl)
-        if isNew { onChange?() }
+        // a new peer, or one that joined another session (e.g. ours): the peer count changes
+        if old == nil || old?.sessionId != sess { onChange?() }
     }
 
     private func prune() {
