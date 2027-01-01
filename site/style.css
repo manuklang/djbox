@@ -27,10 +27,14 @@ a { color: inherit; text-underline-offset: 3px; }
 
 /* Kopf */
 .top { position: relative; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding-block: 22px; }
-.apps { display: flex; padding: 4px; border-radius: 99px; background: rgb(255 255 255 / .1); }
-.apps a { display: flex; align-items: center; gap: 9px; padding: 6px 16px 6px 7px; border-radius: 99px; text-decoration: none; font-weight: 500; font-size: 15px; color: var(--mist); }
-.apps img { width: 28px; height: 28px; border-radius: 7px; }
+/* App-Leiste: auf allen Seiten gleich. Wird es eng, bleiben von den anderen Apps die Symbole. */
+.apps { display: flex; max-width: 100%; padding: 4px; border-radius: 99px; background: rgb(255 255 255 / .1); }
+.apps a { display: flex; align-items: center; gap: 9px; padding: 6px 14px 6px 7px; border-radius: 99px; text-decoration: none; white-space: nowrap; font-weight: 500; font-size: 15px; color: var(--mist); }
+.apps a:hover { color: #fff; }
+.apps img { flex: none; width: 28px; height: 28px; border-radius: 7px; }
 .apps a[aria-current] { background: #fff; color: var(--accent); }
+@media (max-width: 1240px) { .apps a:not([aria-current]) { padding-right: 7px; } .apps a:not([aria-current]) span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; } }
+@media (max-width: 380px) { .apps a, .apps a:not([aria-current]) { gap: 6px; padding: 3px; font-size: 14px; } .apps a[aria-current] { padding-right: 10px; } .apps img { width: 24px; height: 24px; } }
 .top nav { display: flex; gap: 24px; margin-left: auto; font-size: 15px; }
 .top nav a { text-decoration: none; color: var(--mist); padding-block: 6px; }
 .top nav a:hover { color: #fff; }
