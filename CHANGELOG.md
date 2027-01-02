@@ -2,6 +2,10 @@
 
 ## Unveröffentlicht
 
+### Neues Logo und App-Icon
+- „DJ“ über einem Crossfader, dessen Regler von Deck A (Blau) zu Deck B (Pink) verläuft – auf Mac, iPad, iPhone und der Webseite
+- Vorlage `native/Resources/Icon/AppIcon.svg`; `node scripts/make-djbox-icons.mjs` erzeugt daraus alle Icons
+
 ### DJBOX für iPad und iPhone (neu)
 - **iPhone:** eine App für beide Geräte; auf dem iPhone ein kompaktes Querformat-Layout mit zwei Decks, Jog-Wheels, vier Hot Cues, Loops, schmalem Mixer und der Bibliothek als eigenem Fenster
 - Dieselbe App auf dem iPad (iPadOS 17+, Querformat, Vollbild): zwei Decks, Mixer, Sync, Auto-Mix, Hot Cues, Loops, Effekte, Aufnahme, DDJ-GRV6 und MIDI-Learn

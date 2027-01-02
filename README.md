@@ -1,4 +1,4 @@
-<p align="center"><img src="native/Resources/AppIcon-1024.png" width="128" alt="Icon von DJBOX: weißer Origami-Vogel auf einer Schallplatte"></p>
+<p align="center"><img src="native/Resources/AppIcon-1024.png" width="128" alt="Icon von DJBOX: Schriftzug DJ über einem Crossfader"></p>
 
 # DJBOX
 

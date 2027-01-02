@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- DJBOX app icon: "DJ" above a crossfader whose cap runs from deck A (blue) to deck B (pink).
+       Full-bleed square; the Mac version is cut into the macOS rounded shape by scripts/make-djbox-icons.mjs. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2d2b78"/>
+      <stop offset="1" stop-color="#101032"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.08" cy="0.04" r="0.75">
+      <stop offset="0" stop-color="#c22e87" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#c22e87" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cap" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8fa6ff"/>
+      <stop offset="1" stop-color="#ff7dbb"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#glow)"/>
+  <text x="512" y="575" text-anchor="middle" font-family="Rubik" font-weight="600" font-size="360" letter-spacing="-10" fill="#ffffff">DJ</text>
+  <rect x="222" y="706" width="580" height="30" rx="15" fill="#ffffff" fill-opacity="0.22"/>
+  <rect x="448" y="662" width="128" height="118" rx="32" fill="url(#cap)"/>
+  <rect x="507" y="680" width="10" height="82" rx="5" fill="#101032" fill-opacity="0.55"/>
+</svg>
